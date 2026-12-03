@@ -56,6 +56,13 @@ export default defineConfig({
 					],
 				},
 				{
+					label: 'vAssessment',
+					badge: { text: 'Beta', variant: 'danger' },
+					items: [
+						{ label: 'Assess Before You Migrate', slug: 'vassessment/vassessment' },
+					],
+				},
+				{
 					label: 'Concepts',
 					items: [
 						{ label: 'User Credential Management', slug: 'concepts/user-management' },
