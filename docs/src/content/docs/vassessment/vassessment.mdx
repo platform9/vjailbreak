@@ -1,0 +1,322 @@
+---
+title: vAssessment
+description: Download, deploy and use vAssessment, the read-only VMware readiness assessment appliance that tells you which VMs vJailbreak can migrate before you start.
+---
+
+import { Steps, Tabs, TabItem, Card, CardGrid, LinkCard, Badge } from '@astrojs/starlight/components';
+
+:::danger[Beta]
+vAssessment is a **beta** tool. It is provided for evaluation and planning only, and its
+checks, report layout and export columns may change frequently. Review
+every result before you act on it. Report problems through the
+[vJailbreak GitHub issues](https://github.com/platform9/vjailbreak/issues).
+:::
+
+vAssessment inventories a VMware vSphere estate and tells you, VM by VM, whether vJailbreak can
+migrate it to Platform9 Private Cloud Director (PCD), what has to change first, and which copy
+method fits. It only **reads** from vCenter: it never powers VMs on or off, never takes snapshots,
+never logs in to a guest and never changes any setting.
+
+Use it before your first migration to size the project, find the VMs that need preparation, and
+hand a report to the people who own those VMs.
+
+<CardGrid>
+  <Card title="Read-only" icon="seti:lock">
+    Needs at least vSphere's built-in **Read-only** role; accounts with more privileges work too.
+    A missing privilege skips only the checks that need it; the scan still completes.
+  </Card>
+  <Card title="80 checks" icon="list-format">
+    Compatibility, guest OS, storage, networking, hygiene, inventory and performance checks,
+    each with the reason and the fix.
+  </Card>
+  <Card title="Copy-method plan" icon="rocket">
+    Suggests Standard, vJailbreak Accelerated or Storage Accelerated Copy for each VM.
+  </Card>
+  <Card title="Shareable report" icon="document">
+    PDF for stakeholders, Excel and CSV for VM owners, plus a scan-to-scan comparison.
+  </Card>
+</CardGrid>
+
+## Download
+
+vAssessment ships as a VMware appliance (**OVA**). Deploy it into the vSphere environment you want
+to assess.
+
+| File | Link |
+|---|---|
+| OVA (latest) | [vassessment.ova](https://vjailbreak.s3.us-west-2.amazonaws.com/vassessment/latest/vassessment.ova) |
+| SHA-256 checksum | [vassessment.ova.sha256](https://vjailbreak.s3.us-west-2.amazonaws.com/vassessment/latest/vassessment.ova.sha256) |
+
+The link always points to the newest release.
+
+Verify the download before you deploy it:
+
+<Tabs>
+  <TabItem label="Linux">
+    ```bash
+    curl -LO https://vjailbreak.s3.us-west-2.amazonaws.com/vassessment/latest/vassessment.ova
+    curl -LO https://vjailbreak.s3.us-west-2.amazonaws.com/vassessment/latest/vassessment.ova.sha256
+    sha256sum -c vassessment.ova.sha256
+    ```
+  </TabItem>
+  <TabItem label="macOS">
+    ```bash
+    curl -LO https://vjailbreak.s3.us-west-2.amazonaws.com/vassessment/latest/vassessment.ova
+    curl -LO https://vjailbreak.s3.us-west-2.amazonaws.com/vassessment/latest/vassessment.ova.sha256
+    shasum -a 256 -c vassessment.ova.sha256
+    ```
+  </TabItem>
+  <TabItem label="Windows (PowerShell)">
+    ```powershell
+    Invoke-WebRequest https://vjailbreak.s3.us-west-2.amazonaws.com/vassessment/latest/vassessment.ova -OutFile vassessment.ova
+    (Get-FileHash vassessment.ova -Algorithm SHA256).Hash.ToLower()
+    Get-Content vassessment.ova.sha256   # compare with the hash above
+    ```
+  </TabItem>
+</Tabs>
+
+## Requirements
+
+### Where the appliance runs
+
+| Item | Requirement |
+|---|---|
+| vSphere | vCenter and ESXi **8.0 Update 2 or later**. The OVA uses virtual hardware version 21 (vmx-21) and does not deploy on older hosts. |
+| Size | 2 vCPU, 4 GB memory, 100 GB disk (thin provisioning is fine) |
+| Firmware | UEFI, Secure Boot off (set by the OVA) |
+| Network | One VMXNET3 adapter on a port group that can reach vCenter on TCP 443. IPv4 only (DHCP or static). |
+| DNS | Must resolve the vCenter name you scan |
+| Internet | Optional. Needed only for Ubuntu updates, directly or through an HTTP proxy |
+
+### What it can assess
+
+| Item | Supported |
+|---|---|
+| vCenter versions scanned | 6.7, 7.0 and 8.0 |
+| vCenter account | Minimum: vSphere's built-in **Read-only** role at the vCenter root, with **Propagate to children** ticked. An account with more privileges (for example, Administrator) also works |
+| Optional privilege | **Profile-driven storage → View** (`StorageProfile.View`) for the storage-policy check. Without it that check shows *Not evaluated*. |
+| RVTools input | An **RVTools** export (`.xlsx`, up to 256 MB), uploaded in the web UI instead of a live vCenter scan. Useful when the appliance cannot reach vCenter or no vCenter account can be shared |
+
+vAssessment does not need write, Guest Operations, Decrypt or datastore-browse privileges. An
+account that has them still works: vAssessment only reads and never uses them.
+
+### Ports
+
+| From | To | Port | Purpose |
+|---|---|---|---|
+| Your browser | Appliance | TCP 443 (80 redirects to 443) | Web UI |
+| Your workstation | Appliance | TCP 22 | SSH, only when enabled |
+| Appliance | vCenter | TCP 443 | Inventory scan |
+| Appliance | NTP servers | UDP 123 | Time sync |
+| Appliance | Ubuntu archive or proxy | TCP 80/443 | Optional OS updates |
+
+## Deploy the OVA
+
+<Steps>
+
+1. In the vSphere Client, right-click a cluster or host and choose **Deploy OVF Template**.
+   Select the downloaded `vassessment.ova` (or paste the download URL).
+
+2. Pick a name, folder, compute resource, datastore and the port group that can reach vCenter.
+
+3. On **Customize template**, fill in the deployment settings:
+
+   | Setting | Default | Notes |
+   |---|---|---|
+   | Hostname | `vassessment` | Also used in the TLS certificate |
+   | Network mode | `dhcp` | `dhcp`, or `static` to use the four settings below |
+   | IP address | – | Static only. IPv4 with prefix, for example `192.168.x.y/24` |
+   | Gateway | – | Static only. IPv4 address |
+   | DNS servers | – | Static only. Comma-separated IPv4 addresses. Must resolve the vCenter name |
+   | DNS search domain | – | Optional |
+   | NTP servers | Ubuntu pool | Comma-separated |
+   | HTTP proxy | – | Optional, for example `http://proxy.example:3128`. Used for Ubuntu updates |
+   | No proxy for | – | Optional. Hosts and networks that bypass the proxy |
+   | Reach vCenter through the proxy | off | Turn on only when vCenter is reachable through the proxy alone |
+   | Admin password | generated | Password for the `admin` console/SSH account. If empty, one is generated and shown on the VM console until you change it |
+   | Enable SSH | off | SSH for the `admin` account |
+   | SSH public key | – | When set, SSH accepts this key only |
+   | Allowed networks | all | Comma-separated CIDRs that may open the web UI and SSH, for example `192.168.10.0/24` |
+
+4. Finish the wizard and power on the VM.
+
+5. Open the VM console. When first boot finishes, the console banner shows:
+   - the web UI address (`https://<appliance-address>/`);
+   - the TLS certificate fingerprint, so you can check the certificate your browser receives;
+   - the generated admin password, if you did not set one;
+   - the networks the firewall actually applied, and any entries it ignored.
+
+6. Open the web UI address in a browser. The certificate is self-signed: compare its fingerprint
+   with the banner, then accept it. You can install your own certificate later.
+
+</Steps>
+
+:::caution[The web UI has no login]
+Anyone who can reach the appliance on port 443 can use vAssessment, including any vCenter password
+saved with **Remember password**. Limit access with **Allowed networks** (at deployment or later
+with `sudo vassessment-config allowed-networks`). An empty value allows every network.
+
+A value that contains no valid network closes both the web UI and SSH. Fix it from the VM console.
+The `admin` account is for the VM console and SSH only.
+:::
+
+## Run your first assessment
+
+<Steps>
+
+1. **Add a source.** The first screen asks for one:
+   - **vCenter**: enter the vCenter address, user name and password. Tick **Remember password** to
+     rescan later without typing it again.
+   - **RVTools**: upload an RVTools `.xlsx` export. It must contain the `vInfo`, `vDisk`, `vHost` and
+     `vSource` tabs. Other tabs (`vNetwork`, `vPartition`, `vTools`, `vSnapshot`, `vDatastore`, `vUSB`
+     and more) are optional; if one is missing, vAssessment names the checks that will not run.
+
+2. **Wait for the scan.** A vCenter scan connects within 30 seconds and stops after 30 minutes.
+   Large estates may take several minutes.
+
+3. **Read the Overview.** It shows how many VMs fall into each readiness group, the VMs held
+   back, the edge cases and the estate at a glance.
+
+4. **Drill into VMs.** **Inventory** lists every VM. Click one to open its drawer:
+
+   | Tab | Shows |
+   |---|---|
+   | Checks | Every check that ran on the VM, its result and how to fix it |
+   | Details | Configuration facts: CPU, memory, disks, NICs, guest OS (reported and configured) |
+   | Migration | The suggested copy method. You can change it |
+   | Changes | What changed for this VM between scans |
+
+5. **Generate the report.** Click **Generate report** and download it as PDF, Excel or CSV.
+
+</Steps>
+
+Use the **scope menu** to narrow every page to one source, datacenter or cluster, and
+**Workspaces** to keep separate assessments (for example, one per customer site) apart. Each
+workspace has its own sources, scans and saved passwords. Deleting a workspace deletes its data.
+
+## Readiness groups
+
+Every VM lands in one group:
+
+| Group | Meaning |
+|---|---|
+| <Badge text="Ready Now" variant="success" /> | No preparation needed |
+| <Badge text="Quick Prep" variant="note" /> | A change in vCenter or in the migration plan (for example, remove a snapshot or pick another copy method) |
+| <Badge text="Guest Prep" variant="caution" /> | A change inside the guest operating system |
+| <Badge text="Held Back" variant="danger" /> | Cannot be migrated as is. Kept out of the plan |
+| <Badge text="Not evaluated" variant="default" /> | Not enough data to decide, usually a missing privilege, an RVTools tab or a VMware Tools report |
+| <Badge text="Excluded" variant="default" /> | Out of scope: vSphere Cluster Services (vCLS) VMs, templates, vCenter appliances and vSphere Pods |
+
+### Assessment levels
+
+| Level | Runs | Data used |
+|---|---|---|
+| **Level 1: Basic** | Every scan, vCenter or RVTools | VM configuration only. No guest access |
+| **Level 2: Intermediate** | Every scan | What VMware Tools reports: guest OS, filesystems, network addresses |
+| **Level 3: Advanced** <Badge text="Coming soon" variant="tip" size="small" /> | Not yet available | A script run inside the guest (**Guest Script** page) |
+
+### Guest OS: reported vs configured
+
+vSphere stores two guest OS values for every VM:
+
+- the OS **reported by VMware Tools** from inside the running guest;
+- the OS **set in the VM settings** when the VM was created. vSphere never updates this value after
+  an in-place upgrade, so a VM created as Windows Server 2012 and upgraded to 2019 still shows 2012.
+
+vAssessment judges the OS that VMware Tools reports. It falls back to the VM settings only when
+Tools reports nothing (the VM is powered off, or Tools is not running) or only a generic OS. When
+it falls back, the VM is flagged in the Inventory table, in the VM drawer and in every export,
+with one of these notes:
+
+| Note | What it means | What to do |
+|---|---|---|
+| From VM settings; not confirmed by VMware Tools | Tools did not report an OS | Power on the VM with VMware Tools running and rescan |
+| VMware Tools reported only a generic OS | Tools reported a family such as "Other Linux" | Check the OS inside the guest |
+| VMware Tools gave a name, not an OS type | Tools sent a name vSphere cannot classify | Check the OS inside the guest |
+| Exact release not reported | The OS name covers several releases, for example "Windows Server 2016 or later" | Confirm the release inside the guest |
+| VM settings name an older OS | Tools and VM settings disagree; Tools is used | Optional: update the VM settings to match |
+| No OS reported or configured | Neither value exists | Set the guest OS in VM settings, or power on with Tools |
+
+## Copy-method plan
+
+For every VM, vAssessment suggests the vJailbreak copy method that fits, based on the check results:
+
+| Method | See |
+|---|---|
+| Standard · Hot / Cold | [Migration Options](/vjailbreak/concepts/migration-options/) |
+| vJailbreak Accelerated · Hot / Cold | [vJailbreak Accelerated Copy](/vjailbreak/concepts/vjailbreak-accelerated-copy/) |
+| Storage Accelerated Copy | [Storage Accelerated Copy](/vjailbreak/concepts/storage-accelerated-copy/) |
+
+**Copy-time and downtime estimates** for each VM <Badge text="Coming soon" variant="tip" size="small" />
+
+## Reports and exports
+
+| Format | Contents | Best for |
+|---|---|---|
+| **PDF** | Readiness summary, held-back VMs, findings and a table of every VM in scope | Sharing with stakeholders |
+| **Excel** | Sheets: Summary, VMs, Pre-checks, Prep checklist, Held back | Assigning work to VM owners |
+| **CSV** | One row per VM: source, location, guest OS (reported, configured and note), sizing, readiness, levels, copy method | Scripts and spreadsheets |
+
+Files download as `vassessment-report.pdf`, `.xlsx` or `.csv`.
+
+:::note
+Columns in the CSV and Excel exports may change between beta releases. If you process the CSV with
+a script, read columns by header name, not by position.
+:::
+
+### Compare scans
+
+Every scan is kept. The **Snapshots** page compares two scans of the same source and lists VMs
+added, removed or changed between them: useful to track preparation work week by week.
+
+## Manage the appliance
+
+Sign in on the VM console (or over SSH, if enabled) as `admin` and use `vassessment-config`:
+
+```bash
+sudo vassessment-config show                                   # print the current settings
+sudo vassessment-config allowed-networks 192.168.10.0/24,10.0.0.0/8
+sudo vassessment-config allowed-networks all
+sudo vassessment-config network static 192.168.x.y/24 192.168.x.1 192.168.x.2 example.com
+sudo vassessment-config network dhcp
+sudo vassessment-config hostname vassessment01                 # also makes a new certificate
+sudo vassessment-config ntp ntp1.example.com,ntp2.example.com  # or: ntp default
+sudo vassessment-config proxy http://proxy.example:3128 .example.com,192.168.0.0/16
+sudo vassessment-config proxy off
+sudo vassessment-config vcenter-via-proxy on|off
+sudo vassessment-config ssh on|off
+sudo vassessment-config ssh-key 'ssh-ed25519 AAAA... user@host'  # key-only SSH
+sudo vassessment-config ca add corp-root.crt                   # trust a TLS-inspecting proxy or vCenter CA
+sudo vassessment-config cert install server.pem server-key.pem # use a certificate from your CA
+sudo vassessment-config cert regenerate                        # new self-signed certificate
+sudo vassessment-config password                               # change the admin password
+```
+
+### Saved passwords and data
+
+- A vCenter password is stored only when you tick **Remember password**. It is encrypted
+  (AES-256-GCM) with a key kept on the appliance. You can forget it from the source at any time.
+- Without **Remember password**, the password is kept in memory and forgotten on restart; the
+  source keeps its last scan and asks for the password before the next one.
+- All assessments live on the appliance in `/var/lib/vassessment`.
+
+### Feedback and diagnostics
+
+**Feedback and Diagnostics** downloads a zip with versions, system information, sources, scans,
+check results and recent logs, plus an optional note. It never contains a password. VM, vCenter
+and user names are replaced by hashes unless you tick **Include names**. Attach the zip when you
+report a problem.
+
+## Limitations
+
+- **Beta**: checks, wording and export columns may change between releases.
+- The appliance deploys on vSphere **8.0 Update 2 or later** only.
+- The appliance's own address is **IPv4 only**.
+- The web UI has **no login**; access control is by network (Allowed networks).
+- Level 3 (guest script) checks are not available yet.
+
+<LinkCard
+  title="Ready to migrate?"
+  description="Install vJailbreak and start migrating the VMs vAssessment marked Ready Now."
+  href="/vjailbreak/introduction/getting_started/"
+/>
