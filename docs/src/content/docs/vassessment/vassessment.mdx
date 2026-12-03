@@ -6,8 +6,8 @@ description: Download, deploy and use vAssessment, the read-only VMware readines
 import { Steps, Tabs, TabItem, Card, CardGrid, LinkCard, Badge } from '@astrojs/starlight/components';
 
 :::danger[Beta]
-vAssessment is a **beta** tool. It is provided for evaluation and planning only, and its
-checks, report layout and export columns may change frequently. Review
+vAssessment is a **beta** tool, provided for evaluation and planning only. Its checks, the
+report layout and the export columns may change frequently. Review
 every result before you act on it. Report problems through the
 [vJailbreak GitHub issues](https://github.com/platform9/vjailbreak/issues).
 :::
@@ -23,7 +23,7 @@ hand a report to the people who own those VMs.
 <CardGrid>
   <Card title="Read-only" icon="seti:lock">
     Needs at least vSphere's built-in **Read-only** role; accounts with more privileges work too.
-    A missing privilege skips only the checks that need it; the scan still completes.
+    A missing privilege skips only the checks that need it, and the Sources page warns you.
   </Card>
   <Card title="80 checks" icon="list-format">
     Compatibility, guest OS, storage, networking, hygiene, inventory and performance checks,
@@ -94,11 +94,28 @@ Verify the download before you deploy it:
 |---|---|
 | vCenter versions scanned | 6.7, 7.0 and 8.0 |
 | vCenter account | Minimum: vSphere's built-in **Read-only** role at the vCenter root, with **Propagate to children** ticked. An account with more privileges (for example, Administrator) also works |
-| Optional privilege | **Profile-driven storage → View** (`StorageProfile.View`) for the storage-policy check. Without it that check shows *Not evaluated*. |
 | RVTools input | An **RVTools** export (`.xlsx`, up to 256 MB), uploaded in the web UI instead of a live vCenter scan. Useful when the appliance cannot reach vCenter or no vCenter account can be shared |
 
-vAssessment does not need write, Guest Operations, Decrypt or datastore-browse privileges. An
-account that has them still works: vAssessment only reads and never uses them.
+#### Privileges and what happens without them
+
+vAssessment checks the account's privileges when you add a vCenter source, and again whenever you
+enter its password later. A role change in vCenter shows up the next time you do either. Any
+problem appears next to the source on the **Sources** page as **N warnings**; hover over it to
+read them.
+
+| Privilege | Part of the Read-only role? | If it is missing |
+|---|---|---|
+| **System → Read** (`System.Read`), at the vCenter root, propagated | Yes | The source is **refused**: vAssessment can read no inventory. The error asks you to grant the Read-only role at the vCenter root, propagated to children |
+| **Profile-driven storage → View** (`StorageProfile.View`) | No, add it to the role | The scan completes. Only check **SRC-115 Non-default storage backing** (vVol and vSAN datastores) shows *Not evaluated*. Warning: *The vCenter role lacks StorageProfile.View, so SRC-115 will report Not evaluated.* |
+
+Every other check works with the Read-only role alone. vAssessment does not need write, Guest
+Operations, Decrypt or datastore-browse privileges. An account that has them, for example an
+Administrator, still works: the scan runs normally and vAssessment never uses them. The Sources
+page shows one warning that the account holds privileges beyond read-only, naming a few of them,
+and recommends a Read-only account so a leaked password cannot change vCenter.
+
+An RVTools upload needs no vCenter privileges: checks that need data missing from the export show
+*Not evaluated*, and vAssessment names them when you upload.
 
 ### Ports
 
