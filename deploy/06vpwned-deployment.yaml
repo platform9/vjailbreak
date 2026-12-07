@@ -41,7 +41,7 @@ spec:
         - secretRef:
             name: pf9-proxy-creds
             optional: true
-        image: quay.io/platform9/vjailbreak-vpwned:v0.6.1
+        image: quay.io/platform9/vjailbreak-vpwned:test-upg-1-6bf8fad0
         imagePullPolicy: IfNotPresent
         name: vpwned
         ports:
