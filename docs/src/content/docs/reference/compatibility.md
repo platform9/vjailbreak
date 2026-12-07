@@ -63,12 +63,12 @@ Migration of VMs with 32-bit operating systems is not supported.
 | Ubuntu Linux 15 | linux/amd64 | Yes | Yes |
 | Ubuntu Linux 16 | linux/amd64 | Yes | Yes |
 | Ubuntu Linux 17 | linux/amd64 | Yes | Yes |
-| Ubuntu Linux 18.04<sup>[1]</sup> | linux/amd64 | Yes | Yes<sup>[1]</sup> |
+| Ubuntu Linux 18.04 <sup>[1]</sup> | linux/amd64 | Yes | Yes <sup>[1]</sup> |
 | Ubuntu Linux 20.04 | linux/amd64 | Yes | Yes |
 | Ubuntu Linux 22.04 | linux/amd64 | Yes | Yes |
 | Ubuntu Linux 24.04 | linux/amd64 | Yes | Yes |
 | VMware Photon OS | linux/amd64 | No | No |
 
-[1] Network persistence is not expected (manual network setup may be needed after migration).
+[1] Network (IP and MAC) preservation is not expected to work (manual network setup may be needed after migration).
 
 
