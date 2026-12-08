@@ -1,0 +1,11 @@
+# Throwaway default for upgrade testing (added in v0.7.1-test2). Never merge.
+apiVersion: vjailbreak.k8s.pf9.io/v1alpha1
+kind: VolumeImageProfile
+metadata:
+  name: default-test
+  namespace: migration-system
+spec:
+  osFamily: linuxGuest
+  description: Upgrade test default profile
+  properties:
+    hw_video_model: virtio

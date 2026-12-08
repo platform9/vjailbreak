@@ -25,6 +25,11 @@ spec:
           command: ["/bin/sh", "-c"]
           args:
             - |
+              # /home/ubuntu is mounted, not these subdirectories, so DirectoryOrCreate no
+              # longer creates them -- make them here before chowning them.
+              mkdir -p /home/ubuntu/vmware-vix-disklib-distrib
+              mkdir -p /home/ubuntu/virtio-win
+
               echo "Fixing permissions on /home/ubuntu/vmware-vix-disklib-distrib..."
               chown -R 1000:1000 /home/ubuntu/vmware-vix-disklib-distrib
               chmod 755 /home/ubuntu/vmware-vix-disklib-distrib
@@ -32,10 +37,8 @@ spec:
               chown -R 1000:1000 /home/ubuntu/virtio-win
               chmod 755 /home/ubuntu/virtio-win
           volumeMounts:
-            - name: vmwarelib
-              mountPath: /home/ubuntu/vmware-vix-disklib-distrib
-            - name: virtio-win
-              mountPath: /home/ubuntu/virtio-win
+            - name: ubuntu-home
+              mountPath: /home/ubuntu
       containers:
         - name: sync-container
           image: quay.io/platform9/vjailbreak:alpine
@@ -49,12 +52,10 @@ spec:
             - name: pf9-env
               mountPath: /etc/pf9
               readOnly: true
-            - name: vmwarelib
-              mountPath: /home/ubuntu/vmware-vix-disklib-distrib
+            - name: ubuntu-home
+              mountPath: /home/ubuntu
             - name: logs
               mountPath: /var/log/pf9
-            - name: virtio-win
-              mountPath: /home/ubuntu/virtio-win
           command: ["/bin/sh", "-c"]
           args:
             - |
@@ -192,18 +193,14 @@ spec:
           hostPath:
             path: /etc/pf9
             type: DirectoryOrCreate
-        - name: vmwarelib
+        - name: ubuntu-home
           hostPath:
-            path: /home/ubuntu/vmware-vix-disklib-distrib
+            path: /home/ubuntu
             type: DirectoryOrCreate
         - name: logs
           hostPath:
             type: DirectoryOrCreate
             path: /var/log/pf9
-        - name: virtio-win
-          hostPath:
-            type: DirectoryOrCreate
-            path: /home/ubuntu/virtio-win
 
 ---
 apiVersion: v1
