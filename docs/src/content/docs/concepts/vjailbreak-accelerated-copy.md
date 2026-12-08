@@ -102,7 +102,7 @@ The bundled OVA uses virtual hardware version **vmx-21**, which requires **ESXi 
 
 If you prefer to deploy the Proxy VM yourself, download the OVA from the vJailbreak UI and deploy it in vCenter:
 
-1. In the UI, open **vJailbreak Accelerated Copy** and click **Download OVA template** (also available as the download icon on the **Register an existing VM** card).
+1. In the UI, navigate to **Migrations** → **vJailbreak Proxy VMs** and click **Download OVA template** next to **Add vJailbreak Proxy VM**. When **Allow Manual Proxy Onboarding** is enabled, the same download is also available as the download icon on the **Register an existing VM** card in the **Add vJailbreak Proxy VM** drawer.
 2. In vSphere Client, right-click the target cluster or host and select **Deploy OVF Template**.
 3. Select **Local file**, choose the downloaded `ha-proxy-vm.ova`, and complete the wizard (name, compute resource, datastore, network).
 4. Power on the VM and note its IP address.
@@ -115,7 +115,7 @@ The OVA has the same requirements as Option A (ESXi/vCenter 8.0 U2 or newer). On
 ### Option B: Register an Existing Linux VM
 
 :::note
-This option appears in the UI only when **Allow Manual Proxy Onboarding** is enabled on the **Global Settings** page.
+This option appears in the UI only when **Allow Manual Proxy Onboarding** is enabled in **Settings** → **Global Settings** → **Advanced**. It is off by default.
 :::
 
 Any Linux VM can serve as the Proxy VM provided it meets the requirements. Install the necessary utilities:
@@ -259,18 +259,22 @@ If verification fails, address the reported issue (e.g., install missing utiliti
 
 ### Step 1: Create a Migration
 
-1. Navigate to the **Migrations** page and click **New Migration**
-2. Fill out the migration form with source VM and target configuration
-3. For the **Data Copy Method**, select **vJailbreak Accelerated Copy**
+1. Navigate to the **Migrations** page and click **Start Migration**
+2. Fill in **Source And Destination**, then select the source VMs under **Select VMs**
+3. Under **Data Copy, Networks And Storage**, select the **vJailbreak Accelerated Copy** card in **Data Copy Method**
 
 ### Step 2: Select Proxy VM
 
-4. A **Proxy VM** dropdown appears — select a Proxy VM in **Ready** state
-5. The list shows only Proxy VMs in **Ready** state. As of v0.6.0, it shows only those whose ESXi host can access the datastores of every selected VM, because one Proxy VM is used for the whole migration
+4. A **vJailbreak Proxy VM** section appears below the copy method cards, showing one card per candidate Proxy VM. Click a card to select it
+5. One Proxy VM is used for the whole migration. As of v0.6.0, the cards are filtered by datastore access:
+   - Only Proxy VMs in **Ready** state whose ESXi host can access the datastores of at least one selected VM are shown
+   - A Proxy VM that cannot access the datastores of **every** selected VM is shown greyed out and cannot be selected; its card lists the VMs it cannot reach
+   - If exactly one Proxy VM can access the datastores of every selected VM, it is selected automatically
+   - If no single Proxy VM can access the datastores of every selected VM, select fewer VMs or migrate them in separate plans
 
 ### Step 3: Start the Migration
 
-6. Review **Advanced Options** if needed (network/storage mappings)
+6. Complete the network and storage mappings under **Data Copy, Networks And Storage**, and review **Migration Options** if needed
 7. Click **Start Migration**
 
 :::note
@@ -401,7 +405,7 @@ sequenceDiagram
 
 ### Proxy VM Verification Failed
 
-**Symptoms:** Proxy VM stuck in `Pending` or `Failed` state with a validation error.
+**Symptoms:** Proxy VM stuck in **Pending** or **Verifying** status, or showing **Verification Failed** (or **Deploy Failed** for a VM deployed from the UI) with an error message.
 
 **Resolution by error:**
 
