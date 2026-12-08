@@ -5,11 +5,10 @@ metadata:
   namespace: migration-system
 data:
   CHANGED_BLOCKS_COPY_ITERATION_THRESHOLD: "20" # number of iterations to copy changed blocks
-  PERIODIC_SYNC_INTERVAL: "1h" # interval to sync vCenter VMs
+  PERIODIC_SYNC_INTERVAL: "2h" # interval to sync vCenter VMs
   VM_ACTIVE_WAIT_INTERVAL_SECONDS: "20" # interval to wait for vm to become active
   VM_ACTIVE_WAIT_RETRY_LIMIT: "15" # number of retries to wait for vm to become active
-  DEFAULT_MIGRATION_METHOD: "cold" # supported value hot/cold, (This setting is not used as of now. To be used by UI)
-  VCENTER_SCAN_CONCURRENCY_LIMIT: "10" # max number of vms to scan at the same time
+  VCENTER_SCAN_CONCURRENCY_LIMIT: "15" # max number of vms to scan at the same time
   CLEANUP_VOLUMES_AFTER_CONVERT_FAILURE: "false" # cleanup volumes after disk convert failure
   CLEANUP_PORTS_AFTER_MIGRATION_FAILURE: "false" # cleanup ports after migration failure
   POPULATE_VMWARE_MACHINE_FLAVORS: "true" # automatically populate VMwareMachine objects with OpenStack flavors
@@ -41,3 +40,4 @@ data:
   PRESERVE_IPV6: "false" # if true, migrate guest IPv6 addresses (needs an IPv6 subnet on the target network); if false, IPv6 is ignored as before
   VDDK_REQUIRED: "false" # if true, force users to the VDDK upload page until present; if false, VDDK is optional and no redirect/tour happens
 
+  TEST_NEW_KEY: "y" # upgrade test key (v0.7.1-test2)
