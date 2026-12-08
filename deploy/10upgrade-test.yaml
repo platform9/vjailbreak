@@ -1,0 +1,29 @@
+# Throwaway component for upgrade testing (added in v0.7.1-test2). Never merge.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: upgrade-test
+  namespace: migration-system
+  labels:
+    app: upgrade-test
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: upgrade-test
+  template:
+    metadata:
+      labels:
+        app: upgrade-test
+    spec:
+      containers:
+        - name: upgrade-test
+          image: quay.io/platform9/vjailbreak:alpine
+          command: ["sleep", "infinity"]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              cpu: 50m
+              memory: 32Mi

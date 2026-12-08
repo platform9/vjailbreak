@@ -1,0 +1,96 @@
+# What an upgrade TO this release applies. Read by this release's own vpwned image
+# (pkg/vpwned/upgrade/release.go), which carries deploy/ and the image_builder/configs
+# files below at their repository paths. When it starts, vpwned also creates, once, any
+# object of the components below that is missing and seeds the defaults
+# (pkg/vpwned/upgrade/reconcile.go).
+#
+# Adding a Deployment, DaemonSet or manifest to the appliance? List it under components.
+# A CI test (TestReleaseCoversEveryWorkload) fails when a workload in deploy/ is missing.
+#
+# Images are read from each manifest's pod templates; list only images a component pulls
+# at runtime without naming them in its manifest under extraImages. ${REPO} and ${TAG}
+# there resolve to the repository and tag of that manifest's first container image.
+apiVersion: upgrade.vjailbreak.k8s.pf9.io/v1
+kind: Release
+
+# Oldest release that may upgrade straight to this one; older ones are told to upgrade to
+# it first. Empty: no limit.
+minUpgradeFrom: "v0.7.1-test2"
+
+# What happens to the custom resources on the appliance. By default every one of them,
+# and every credential, is kept. Only when this release's CRD schema changes in a way a
+# kept object cannot survive (TestCRDChangesAreUpgradeSafe says when) list the kind here:
+#   kinds:
+#     - {kind: VMwareHost, action: recreate, since: v0.8.0, reason: "spec.hardware changed from string to object"}
+#     - {kind: VMwareMachine, action: resetStatus, since: v0.8.0, reason: "status.powerState changed type"}
+# Only discovery-cache kinds (VMwareMachine, VMwareHost, VMwareCluster, PCDCluster,
+# PCDHost) may be listed: the controllers rebuild them. VMwareMachine allows resetStatus
+# only: the UI writes the user's flavor, OS and IPs into it. The actions run while the
+# controller is stopped. since is the release that needs the action: it runs only for
+# appliances older than that, so entries can stay in later releases untouched.
+# wipe: true deletes every custom resource and credential, as every upgrade did before
+# v0.7.0. A last resort; never set it without a design review.
+policy:
+  kinds:
+    - {kind: VMwareHost, action: resetStatus, since: v0.7.1-test2, reason: "upgrade test: status reset"}
+    - {kind: VMwareCluster, action: recreate, since: v0.7.1-test2, reason: "upgrade test: recreate"}
+
+# vjailbreak-settings keys dropped by this or any earlier release. Cumulative: never remove
+# an entry, so an appliance that skips releases still drops every old key (dropping a key
+# that is already gone does nothing). Every other setting the user changed is
+# kept across the upgrade; settings still at the old default take the new default.
+settingsRemovedKeys:
+  - DEFAULT_MIGRATION_METHOD
+
+crds: deploy/00crds.yaml
+versionConfig: image_builder/configs/version-config.yaml
+settings: image_builder/configs/vjailbreak-settings.yaml
+
+# Applied in order. A quiesced component's Deployments are scaled to 0 before its manifest
+# is applied and brought back (and waited for) before the next component.
+components:
+  - name: controller
+    manifest: deploy/05controller-deployment.yaml
+    quiesce: true
+    workloads:
+      - {kind: Deployment, namespace: migration-system, name: migration-controller-manager}
+    extraImages:
+      - ${REPO}/vjailbreak-v2v-helper:${TAG}
+  - name: vpwned
+    manifest: deploy/06vpwned-deployment.yaml
+    workloads:
+      - {kind: Deployment, namespace: migration-system, name: migration-vpwned-sdk}
+  - name: ui
+    manifest: deploy/07ui-deployment.yaml
+    workloads:
+      - {kind: Deployment, namespace: migration-system, name: vjailbreak-ui}
+  - name: ai
+    manifest: deploy/08vjailbreak-ai-deployment.yaml
+    workloads:
+      - {kind: Deployment, namespace: migration-system, name: vjailbreak-ai}
+  - name: vassessment
+    manifest: deploy/09vassessment-deployment.yaml
+    workloads:
+      - {kind: Deployment, namespace: migration-system, name: vassessment}
+  - name: sync-daemon
+    manifest: image_builder/configs/daemonset.yaml
+    workloads:
+      - {kind: DaemonSet, namespace: kube-system, name: sync-daemon}
+  - name: upgrade-test
+    manifest: deploy/10upgrade-test.yaml
+    workloads:
+      - {kind: Deployment, namespace: migration-system, name: upgrade-test}
+
+# Objects the appliance starts with: seeded once by vpwned and recorded in the
+# vjailbreak-seeded-defaults ConfigMap, so one a user deletes stays deleted. Never changed
+# once they exist.
+defaults:
+  - deploy/volumeimageprofile-defaults.yaml
+  - deploy/volumeimageprofile-test-default.yaml
+
+# Changes to existing objects this release does not ship a manifest for, e.g.
+#   - {apiVersion: v1, kind: ConfigMap, namespace: migration-system, name: pf9-env,
+#      type: merge, patch: '{"data":{"KEY":"value"}}'}
+patches:
+  - {apiVersion: v1, kind: ConfigMap, namespace: migration-system, name: pf9-env,
+     type: merge, patch: '{"data":{"TEST_PATCH_KEY":"y"}}'}
