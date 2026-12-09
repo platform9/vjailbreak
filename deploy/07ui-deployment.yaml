@@ -22,9 +22,25 @@ spec:
               - key: node-role.kubernetes.io/control-plane
                 operator: Exists
       serviceAccountName: ui-manager-sa
+      initContainers:
+        # Runs as root only to give nginx's (unprivileged) group write access to the host
+        # password file; the nginx workers never run as root. Reuses the UI image: no new image.
+        - name: fix-htpasswd-perms
+          image: quay.io/platform9/vjailbreak-ui:v0.7.1-test6
+          imagePullPolicy: IfNotPresent
+          command: ["sh", "-c", "chown root:65534 /etc/nginx/shadow && chmod 660 /etc/nginx/shadow"]
+          securityContext:
+            runAsUser: 0
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+              add: ["CHOWN", "FOWNER", "DAC_OVERRIDE"]
+          volumeMounts:
+          - name: nginx-shadow-htpasswd
+            mountPath: /etc/nginx/shadow
       containers:
         - name: vjailbreak-ui-container
-          image: quay.io/platform9/vjailbreak-ui:v0.6.1
+          image: quay.io/platform9/vjailbreak-ui:v0.7.1-test6
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 80
@@ -32,6 +48,14 @@ spec:
           - configMapRef:
               name: pf9-env
               optional: true
+          env:
+          # Login mode (htpasswd or dex). The UI's nginx turns Basic Auth off for dex.
+          - name: AUTH_MODE
+            valueFrom:
+              configMapKeyRef:
+                name: vjailbreak-settings
+                key: AUTH_MODE
+                optional: true
           volumeMounts:
           - name: nginx-shadow-htpasswd
             mountPath: /etc/nginx/shadow

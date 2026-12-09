@@ -45,7 +45,7 @@ spec:
         - secretRef:
             name: pf9-proxy-creds
             optional: true
-        image: quay.io/platform9/vjailbreak-controller:v0.6.1
+        image: quay.io/platform9/vjailbreak-controller:v0.7.1-test6
         imagePullPolicy: IfNotPresent
         lifecycle:
           preStop:

@@ -71,6 +71,72 @@ spec:
                 description: AutoDiscovered indicates if this ArrayCreds was auto-discovered
                   from OpenStack
                 type: boolean
+              hpeConfig:
+                description: |-
+                  HPEConfig holds HPE (3PAR-family and Nimble-family) specific configuration.
+                  Optional; used when VendorType is "hpe3par" or "hpenimble".
+                properties:
+                  compression:
+                    description: |-
+                      Compression (hpe3par only) mirrors the volume type's
+                      hpe3par:compression extra spec.
+                    type: boolean
+                  dedupe:
+                    description: |-
+                      Dedupe (hpenimble only) mirrors the volume type's nimble:dedupe extra
+                      spec.
+                    type: boolean
+                  encryption:
+                    description: |-
+                      Encryption (hpenimble only) mirrors the volume type's nimble:encryption
+                      extra spec: array-side AES-256-XTS encryption of the volume.
+                    type: boolean
+                  folder:
+                    description: |-
+                      Folder (hpenimble only) mirrors the volume type's nimble:folder extra
+                      spec. An empty string means "no folder"; unset means not provided.
+                    type: string
+                  iopsLimit:
+                    description: |-
+                      IOPSLimit (hpenimble only) mirrors the volume type's nimble:iops-limit
+                      extra spec. 0 means "no limit"; otherwise 256 to 4294967294.
+                    format: int64
+                    type: integer
+                  perfPolicy:
+                    description: |-
+                      PerfPolicy (hpenimble only) mirrors the volume type's
+                      nimble:perfpol-name extra spec: the Nimble performance policy name
+                      (the driver's default is "default").
+                    type: string
+                  pool:
+                    description: |-
+                      Pool is the placement target: CPG name (hpe3par) or pool name
+                      (hpenimble). hpe3par takes the CPG from the Cinder pool
+                      ("host@backend#<CPG>", or the backend's only pool); set this only when
+                      the backend has several pools and the mapping names none. hpenimble
+                      cannot learn its pool from Cinder (cinder.conf nimble_pool_name), so set
+                      it to the backend's nimble_pool_name; when empty, the array's only pool
+                      is used, and a multi-pool array fails validation.
+                    type: string
+                  provisioning:
+                    description: |-
+                      Provisioning of the target volumes, in the Cinder driver's terms. Used
+                      only when Cinder cannot tell: hpe3par reads hpe3par:provisioning (thin,
+                      full or dedup; default thin); Primera-class arrays support only thin,
+                      or dedup with compression (created as a reduce/DECO volume).
+                      hpenimble reads the Cinder pool's thin_provisioning_support (cinder.conf
+                      san_thin_provision): thin or full (thick).
+                    enum:
+                    - thin
+                    - full
+                    - dedup
+                    type: string
+                  restPort:
+                    description: |-
+                      RESTPort overrides the management API port
+                      (hpe3par: 443, falling back to 8080; hpenimble: 5392).
+                    type: string
+                type: object
               mappingMode:
                 description: |-
                   MappingMode selects how target LUNs are exposed to the ESXi host during
@@ -185,8 +251,8 @@ spec:
                     type: string
                 type: object
               vendorType:
-                description: VendorType is the storage array vendor type (e.g., pure,
-                  ontap, hpalletra)
+                description: 'VendorType is the storage array vendor type. One of:
+                  pure, netapp, vantara, hpe3par, hpenimble, unsupported'
                 type: string
             required:
             - vendorType
@@ -268,6 +334,56 @@ spec:
                   - type
                   type: object
                 type: array
+              hpeVolumeSettings:
+                description: |-
+                  HPEVolumeSettings (hpe3par, hpenimble) are the settings target volumes
+                  are created with, resolved from the Cinder volume type and backend,
+                  with spec.hpeConfig filling only what Cinder cannot tell. v2v-helper
+                  creates volumes from these.
+                properties:
+                  compression:
+                    description: Compression (hpe3par).
+                    type: boolean
+                  dedupe:
+                    description: Dedupe (hpenimble).
+                    type: boolean
+                  encryption:
+                    description: Encryption (hpenimble, array-side).
+                    type: boolean
+                  folder:
+                    description: Folder (hpenimble); empty means no folder.
+                    type: string
+                  iopsLimit:
+                    description: IOPSLimit (hpenimble); 0 means no limit.
+                    format: int64
+                    type: integer
+                  missing:
+                    description: |-
+                      Missing lists settings (as named in hpeConfig) that could not be read
+                      from Cinder and are not set in spec.hpeConfig. Volumes cannot be
+                      created until they are set.
+                    items:
+                      type: string
+                    type: array
+                  perfPolicy:
+                    description: PerfPolicy (hpenimble).
+                    type: string
+                  pool:
+                    description: Pool is the CPG (hpe3par) or Nimble pool (hpenimble).
+                    type: string
+                  provisioning:
+                    description: Provisioning is thin, full or dedup (hpe3par) / thin
+                      or full (hpenimble).
+                    type: string
+                  sources:
+                    additionalProperties:
+                      type: string
+                    description: |-
+                      Sources maps each setting name (as in hpeConfig) to where its value
+                      came from (cinder-volume-type, cinder-driver-default, cinder-backend,
+                      hpeConfig, array).
+                    type: object
+                type: object
               phase:
                 description: |-
                   Phase indicates the current phase of the ArrayCreds
@@ -1011,6 +1127,14 @@ spec:
                     description: PeriodicSyncInterval is the interval at which the
                       migration plan should be synced
                     type: string
+                  preserveIPv6:
+                    description: |-
+                      PreserveIPv6 overrides the global PRESERVE_IPV6 setting (vjailbreak-settings)
+                      for this plan: true migrates IPv6 addresses with the same rules as IPv4,
+                      false keeps them out. Unset uses the global setting, read when each VM's
+                      migration ConfigMap is created. Deliberately has no default, so unset
+                      stays unset.
+                    type: boolean
                   removeVMwareTools:
                     default: true
                     description: |-
@@ -1354,6 +1478,14 @@ spec:
                     description: PeriodicSyncInterval is the interval at which the
                       migration plan should be synced
                     type: string
+                  preserveIPv6:
+                    description: |-
+                      PreserveIPv6 overrides the global PRESERVE_IPV6 setting (vjailbreak-settings)
+                      for this plan: true migrates IPv6 addresses with the same rules as IPv4,
+                      false keeps them out. Unset uses the global setting, read when each VM's
+                      migration ConfigMap is created. Deliberately has no default, so unset
+                      stays unset.
+                    type: boolean
                   removeVMwareTools:
                     default: true
                     description: |-
@@ -1368,6 +1500,16 @@ spec:
                   CustomMetadata is a map of additional key-value pairs applied as instance
                   metadata to every migrated VM in the plan. Keys here override colliding
                   keys derived from preserved source tags.
+                type: object
+              diskPlacementOverridesPerVM:
+                additionalProperties:
+                  additionalProperties:
+                    type: string
+                  type: object
+                description: |-
+                  DiskPlacementOverridesPerVM maps a VM name to the NetApp FlexVol chosen
+                  per disk (disk name -> FlexVol) for Storage-Accelerated Copy. Disks
+                  without an entry use the ArrayCreds default FlexVol.
                 type: object
               fallbackToDHCP:
                 type: boolean
@@ -1755,6 +1897,14 @@ spec:
                 x-kubernetes-list-map-keys:
                 - diskNumber
                 x-kubernetes-list-type: map
+              networkNotices:
+                description: |-
+                  NetworkNotices lists the per-NIC IPv6 outcome messages of the migration
+                  (addresses kept, replaced or not migrated, and subnet warnings), copied
+                  from the migration pod's events. Kept after the events expire.
+                items:
+                  type: string
+                type: array
               phase:
                 description: Phase is the current phase of the migration
                 enum:
@@ -2262,6 +2412,13 @@ spec:
               openstack:
                 description: Openstack is the OpenStack configuration for the openstackcreds
                 properties:
+                  backendArrayIDs:
+                    additionalProperties:
+                      type: string
+                    description: |-
+                      BackendArrayIDs maps Cinder backend name → storage array serial parsed
+                      from scheduler-stats location_info (e.g. HPE3PARDriver:<serial>:<cpg>)
+                    type: object
                   backendVolumeTypeMap:
                     additionalProperties:
                       type: string
@@ -2300,6 +2457,13 @@ spec:
                       - host
                       type: object
                     type: array
+                  extraSpecsReadable:
+                    description: |-
+                      ExtraSpecsReadable is true when these credentials can read sensitive
+                      volume type extra specs (Cinder's read_sensitive policy, admin by
+                      default). When false, a missing hpe3par:* / nimble:* spec in
+                      VolumeTypeStorageSpecs means unknown, not unset.
+                    type: boolean
                   networks:
                     items:
                       description: PCDNetworkInfo is struct to hold network information
@@ -2316,6 +2480,14 @@ spec:
                       - tags
                       type: object
                     type: array
+                  poolThinProvisioning:
+                    additionalProperties:
+                      type: boolean
+                    description: |-
+                      PoolThinProvisioning maps full pool name (same keys as
+                      BackendVolumeTypeMap) → the pool's thin_provisioning_support
+                      capability. For HPE Nimble this reflects cinder.conf san_thin_provision.
+                    type: object
                   poolVolumeTypes:
                     additionalProperties:
                       items:
@@ -2366,6 +2538,18 @@ spec:
                     items:
                       type: string
                     type: array
+                  volumeTypeStorageSpecs:
+                    additionalProperties:
+                      additionalProperties:
+                        type: string
+                      type: object
+                    description: |-
+                      VolumeTypeStorageSpecs maps volume type name → the extra specs HPE
+                      target volumes are created with (hpe3par:provisioning,
+                      hpe3par:compression, nimble:dedupe, nimble:perfpol-name,
+                      nimble:encryption, nimble:folder, nimble:iops-limit), keys normalized as
+                      the Cinder drivers read them. Types without any are omitted.
+                    type: object
                   volumeTypes:
                     items:
                       type: string
@@ -2951,6 +3135,14 @@ spec:
                     description: PeriodicSyncInterval is the interval at which the
                       migration plan should be synced
                     type: string
+                  preserveIPv6:
+                    description: |-
+                      PreserveIPv6 overrides the global PRESERVE_IPV6 setting (vjailbreak-settings)
+                      for this plan: true migrates IPv6 addresses with the same rules as IPv4,
+                      false keeps them out. Unset uses the global setting, read when each VM's
+                      migration ConfigMap is created. Deliberately has no default, so unset
+                      stays unset.
+                    type: boolean
                   removeVMwareTools:
                     default: true
                     description: |-
@@ -3444,6 +3636,12 @@ spec:
                 items:
                   type: string
                 type: array
+              message:
+                description: |-
+                  Message is a short, human-readable reason for the current phase. It is
+                  populated when Phase is Error so the UI can show why, instead of just
+                  "Error". Cleared when the node recovers (e.g. via reprovision).
+                type: string
               openstackName:
                 description: |-
                   OpenstackName is the name of the VM as it exists in OpenStack/PCD.
@@ -3557,6 +3755,17 @@ spec:
     - jsonPath: .status.vmwareValidationStatus
       name: Status
       type: string
+    - jsonPath: .status.vmDiscovery.skippedVMCount
+      name: Skipped VMs
+      type: integer
+    - jsonPath: .status.vmDiscovery.degradedVMCount
+      name: Degraded VMs
+      priority: 1
+      type: integer
+    - jsonPath: .status.vmDiscovery.excludedVMCount
+      name: Excluded VMs
+      priority: 1
+      type: integer
     - jsonPath: .spec.secretRef.name
       name: Secret Name
       type: string
@@ -3646,6 +3855,77 @@ spec:
           status:
             description: VMwareCredsStatus defines the observed state of VMwareCreds
             properties:
+              vmDiscovery:
+                description: |-
+                  VMDiscovery summarizes the most recent VM inventory scan for these credentials,
+                  including any VMs that could not be (fully) discovered.
+                properties:
+                  degradedVMCount:
+                    description: |-
+                      DegradedVMCount is the number of VMs added to the inventory with incomplete
+                      information (e.g. a NIC whose network could not be resolved, shown as "Orphaned Network")
+                    type: integer
+                  excludedVMCount:
+                    description: |-
+                      ExcludedVMCount is the number of VMs left out of the inventory as expected, not because
+                      of a failure: their configuration is not supported (e.g. RDM disks only) or vCenter is
+                      still creating them. Informational; these VMs do not raise a Warning event.
+                    type: integer
+                  issues:
+                    description: |-
+                      Issues lists the affected VMs with their errors: skipped VMs first, then excluded, then
+                      degraded. The list is capped;
+                      IssuesTruncated is set when more VMs were affected than are listed.
+                    items:
+                      description: VMDiscoveryIssue describes the errors hit while
+                        discovering a single VM.
+                      properties:
+                        errors:
+                          description: Errors are the errors hit for this VM
+                          items:
+                            type: string
+                          type: array
+                        excluded:
+                          description: |-
+                            Excluded is true when the VM was left out of the inventory as expected (unsupported
+                            configuration or still being created). When neither Skipped nor Excluded is set, the VM
+                            was added to the inventory with incomplete information.
+                          type: boolean
+                        skipped:
+                          description: Skipped is true when an error left the VM out
+                            of the inventory
+                          type: boolean
+                        vmID:
+                          description: VMID is the vCenter managed object ID of the
+                            VM (e.g. "vm-1234"), unique per vCenter
+                          type: string
+                        vmName:
+                          description: |-
+                            VMName is the vCenter name of the VM. Not unique: vCenter allows the same name in
+                            different folders or datacenters.
+                          type: string
+                      required:
+                      - errors
+                      - skipped
+                      - vmName
+                      type: object
+                    type: array
+                  issuesTruncated:
+                    description: IssuesTruncated is true when Issues was capped and
+                      does not list every affected VM
+                    type: boolean
+                  lastScanTime:
+                    description: LastScanTime is when the last VM inventory scan finished
+                    format: date-time
+                    type: string
+                  skippedVMCount:
+                    description: SkippedVMCount is the number of VMs left out of the
+                      inventory because of an error
+                    type: integer
+                required:
+                - degradedVMCount
+                - skippedVMCount
+                type: object
               vmwareValidationMessage:
                 description: VMwareValidationMessage is the message associated with
                   the VMware validation
@@ -3927,6 +4207,14 @@ spec:
                         machine.
                       properties:
                         ipAddress:
+                          items:
+                            type: string
+                          type: array
+                        ipv6Address:
+                          description: |-
+                            IPv6Address lists the NIC's migratable IPv6 addresses reported by VMware
+                            Tools (link-local, loopback and multicast excluded). IPAddress stays
+                            IPv4-only; consumers use this list only when IPv6 is migrated.
                           items:
                             type: string
                           type: array
@@ -4303,8 +4591,10 @@ rules:
   resources:
   - events
   verbs:
+  - create
   - get
   - list
+  - patch
   - watch
 - apiGroups:
   - ""
@@ -5497,6 +5787,10 @@ metadata:
     nginx.ingress.kubernetes.io/backend-protocol: "HTTP"
     nginx.ingress.kubernetes.io/force-ssl-redirect: "true"
     nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    # RVTools exports are uploaded to vAssessment through this ingress.
+    # Keep the body size above the vAssessment upload limit (257 MB).
+    nginx.ingress.kubernetes.io/proxy-body-size: "300m"
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "300"
 spec:
   ingressClassName: nginx
   rules:
@@ -5722,4 +6016,41 @@ spec:
     - protocol: TCP
       port: 8080
       targetPort: 8080
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: vassessment
+  namespace: migration-system
+spec:
+  selector:
+    app: vassessment
+  type: ClusterIP
+  ports:
+    - protocol: TCP
+      port: 8080
+      targetPort: http
+---
+# vAssessment has no login of its own in this mode: the vJailbreak UI pod asks
+# for the vJailbreak login and proxies /vassessment/. Only that pod may connect.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: vassessment-from-ui-only
+  namespace: migration-system
+spec:
+  podSelector:
+    matchLabels:
+      app: vassessment
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: vjailbreak-ui
+      ports:
+        - protocol: TCP
+          port: 8080
 ---
