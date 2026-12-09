@@ -1,0 +1,105 @@
+
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: vassessment-data
+  namespace: migration-system
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 2Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: vassessment
+  namespace: migration-system
+spec:
+  replicas: 1
+  # SQLite on a ReadWriteOnce volume: never run two pods against the same file.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: vassessment
+  template:
+    metadata:
+      labels:
+        app: vassessment
+    spec:
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+            - matchExpressions:
+              - key: node-role.kubernetes.io/control-plane
+                operator: Exists
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: vassessment
+          image: quay.io/platform9/vjailbreak-vassessment:v0.7.1-test5
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8080
+          # Same proxy and timezone settings as the other vJailbreak pods.
+          envFrom:
+            - configMapRef:
+                name: pf9-env
+                optional: true
+            - secretRef:
+                name: pf9-proxy-creds
+                optional: true
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 20
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: tmp
+              mountPath: /tmp
+            # vCenter/ESXi names added to the appliance's /etc/hosts must
+            # resolve here too, as they do for the other vJailbreak pods.
+            - name: hosts-file
+              mountPath: /etc/hosts
+              readOnly: true
+          resources:
+            requests:
+              memory: "64Mi"
+              cpu: "50m"
+            limits:
+              memory: "2Gi"
+              cpu: "500m"
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: vassessment-data
+        - name: tmp
+          emptyDir: {}
+        - name: hosts-file
+          hostPath:
+            path: /etc/hosts
+            type: File
+---

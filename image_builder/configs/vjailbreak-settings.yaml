@@ -41,3 +41,4 @@ data:
   PRESERVE_IPV6: "false" # if true, migrate guest IPv6 addresses (needs an IPv6 subnet on the target network); if false, IPv6 is ignored as before
   VDDK_REQUIRED: "false" # if true, force users to the VDDK upload page until present; if false, VDDK is optional and no redirect/tour happens
 
+  AUTH_MODE: "htpasswd" # login: htpasswd (Basic Auth, default) or dex (Dex login). Internal testing only; set with kubectl over SSH
