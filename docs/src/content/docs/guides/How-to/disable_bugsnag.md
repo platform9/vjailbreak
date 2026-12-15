@@ -1,16 +1,16 @@
 ---
-title: Disable Bugsnag Error Reporting
+title: Disable Bugsnag for vJailbreak version < v0.7.0
 description: Turn off Bugsnag error reporting on an existing vJailbreak appliance by clearing the key in the analytics-keys secret
 ---
 
-Older vJailbreak releases ship the UI with a Bugsnag API key and report browser errors to Bugsnag. New releases force the key to empty, so nothing is reported. An appliance that was deployed earlier and not upgraded keeps the old key until you clear it.
+Releases older than v0.7.0 ship the UI with a Bugsnag API key and report browser errors to Bugsnag. Release v0.7.0 and later force the key to empty, so nothing is reported. An appliance that was deployed earlier and not upgraded to v0.7.0 or later keeps reporting to Bugsnag until you clear the key manually.
 
-Clearing the key is safe. The UI skips Bugsnag start-up when the key is empty, and all other features keep working.
+Clearing the Bugsnag API key is the way to disable it, and it is safe. The UI skips Bugsnag at start-up when the key is empty, and all other features keep working.
 
 ## Who needs this
 
-- Appliances running a release older than the one that disables Bugsnag.
-- Appliances upgraded to a newer release need no action: the new UI ignores the key even if the secret still holds one. Clearing the secret is still recommended, so the stale key is not left on the appliance.
+- Appliances running a release older than v0.7.0.
+- Appliances upgraded to v0.7.0 or later need no action: the new UI ignores the key even if the secret still holds one. Clearing the secret is still recommended, so the stale key is not left on the appliance.
 
 ## Steps
 
