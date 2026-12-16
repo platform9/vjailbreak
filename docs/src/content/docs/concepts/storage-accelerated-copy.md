@@ -304,6 +304,154 @@ After adding PCD credentials to vJailbreak, the system automatically creates Arr
 Only storage backends with supported vendors (Pure Storage, NetApp, and Hitachi Vantara) can be configured for array-level XCOPY operations. NFS and other backends are still auto-discovered, but cannot be used for Storage Accelerated Copy. Support for additional storage vendors will be added in future releases.
 :::
 
+## NetApp ONTAP
+
+NetApp ONTAP arrays are supported for Storage Accelerated Copy. A Cinder backend that uses the NetApp Data ONTAP driver is auto-discovered and shown as **NetApp Storage** on the Storage Management page.
+
+On NetApp, every migrated disk becomes a LUN, and each LUN is created in a **FlexVol** inside the backend's **SVM** (Storage Virtual Machine). You can set a default FlexVol for the whole array on its ArrayCreds, and change it for any disk when you create a migration. Every NetApp disk must have a FlexVol, either the default or one chosen for that disk, before the migration can start.
+
+### How FlexVol placement works
+
+1. **vJailbreak discovers the FlexVols.** When you save the NetApp array credentials, vJailbreak connects to the ONTAP management interface and lists the FlexVols in the SVM you entered. These FlexVols are the choices offered both in the array credentials and in the migration form.
+2. **You set a default on the ArrayCreds (optional).** The **Default FlexVol** you choose applies to every disk on that array unless you change it for a disk.
+3. **You can change the FlexVol for each disk when you migrate.** The migration form lists every disk on a NetApp-backed datastore with its default already selected. Choose a different FlexVol for any disk that should go elsewhere.
+4. **Every disk needs a FlexVol.** If the ArrayCreds has no default and you don't choose a FlexVol for a disk, the migration cannot be submitted.
+
+For each disk, the FlexVol is chosen in this order:
+
+| Order | Source | Where it is set |
+|-------|--------|-----------------|
+| 1 | FlexVol chosen for the disk | Migration form, **Disk placement (NetApp)** table |
+| 2 | Default FlexVol of the ArrayCreds | Storage Management, NetApp array credentials |
+| 3 | None: the migration is blocked | |
+
+vJailbreak never picks a FlexVol on its own.
+
+:::caution[Choose FlexVols that Cinder can use]
+The FlexVols offered are every FlexVol in the SVM on the array. vJailbreak does not check them against your PCD Cinder configuration. After the LUN is created, it is imported into Cinder with the FlexVol as its Cinder pool (`<cinder-host>#<flexvol>`). The FlexVol you choose must therefore be a pool that the PCD NetApp Cinder backend serves and that matches the volume type. Check the backend's `netapp_pool_name_search_pattern` and the volume type's extra specs.
+
+If the FlexVol is not a valid pool, Cinder rejects the import before any data is copied, the migration fails, and vJailbreak deletes the LUN it created. See [Cinder Manage Volume Failed](#cinder-manage-volume-failed).
+:::
+
+### NetApp-specific fields
+
+When you edit a NetApp entry on the Storage Management page, a **NetApp Target** section is shown:
+
+| Field | Required | Description |
+|-------|----------|-------------|
+| **SVM** | Yes | The SVM where migration LUNs are created. It must exist on the array. |
+| **Default FlexVol** | No | A FlexVol in that SVM, used for every disk on this array unless you change it for a disk in the migration form. Leave it empty to choose a FlexVol for each disk. If you set it, it must exist in the SVM, or validation fails. |
+
+:::tip
+Set a **Default FlexVol** when most disks on the array go to the same FlexVol. You then only need to change the exceptions in the migration form. A default is required for [Cluster Conversion](#cluster-conversion).
+:::
+
+### Choosing a FlexVol per disk
+
+When **Storage Accelerated Copy** is selected and at least one datastore is mapped to NetApp array credentials, a **Disk placement (NetApp)** table appears in the migration form, under the datastore-to-array mapping. It has one row for each disk of each selected VM that is on a NetApp-backed datastore:
+
+| Column | Description |
+|--------|-------------|
+| **VM** | The VM the disk belongs to |
+| **Disk** | The vSphere disk label, for example `Hard disk 2` |
+| **Size** | Disk size |
+| **Datastore** | The source VMware datastore |
+| **Array** | The NetApp array credentials the datastore is mapped to |
+| **FlexVol** | The FlexVol to create the disk in |
+
+The **FlexVol** list holds the FlexVols discovered in the array's SVM:
+
+- If the array credentials have a default, the first entry reads **Default: `<flexvol>` (from ArrayCreds)**. Leave it selected to use the default.
+- If there is no default, the first entry reads **— choose —**, and you must pick a FlexVol for that disk.
+- To use a different FlexVol for one disk, pick it from the list. Other disks are not affected.
+
+![Disk placement (NetApp) table in the migration form, with a disk that still needs a FlexVol](../../../assets/netapp-disk-placement.png)
+
+**The migration cannot be submitted until every NetApp disk has a FlexVol.** If any disk has neither a FlexVol chosen for it nor a default on its array credentials, the table shows the following error, and the **Start Migration** button (**Retry** when retrying) stays disabled:
+
+```
+Choose a FlexVol for <N> disk(s): their ArrayCreds has no default FlexVol
+```
+
+Choose a FlexVol for each highlighted row, or set a **Default FlexVol** on the array credentials.
+
+Choices are cleared automatically when they no longer apply: when you deselect the VM, remap the datastore to other array credentials, change the copy method, or when the FlexVol is no longer in the array's SVM.
+
+:::note
+FlexVol choices belong to a specific VM, so they are not saved in [Migration Templates](../../guides/how-to/migration_templates/). They apply only to NetApp disks. Disks on Pure Storage, Hitachi Vantara or other arrays are not affected.
+:::
+
+### Viewing where each disk was placed
+
+On the migration's detail page, the **Disks** section of the **Details** tab has a **FlexVol** column for NetApp disks:
+
+![FlexVol column in the Disks section of the migration Details tab](../../../assets/netapp-details-flexvol.png)
+
+| Value | Meaning |
+|-------|---------|
+| `<flexvol> (chosen)` | The FlexVol was chosen for this disk in the migration form |
+| `<flexvol> (ArrayCreds default)` | The disk uses the default FlexVol of its array credentials |
+| `Not set` | Neither is set. The migration fails for this disk (see [NetApp: disk has no FlexVol](#netapp-disk-has-no-flexvol)) |
+
+### Retrying a migration
+
+When you [retry a failed migration](../../guides/how-to/retry_failed_migration/), the retry form shows the FlexVol choices of the VM being retried. You can keep them, change them, or reset a disk to the default before you retry.
+
+### Cluster Conversion
+
+Cluster Conversion does not show the **Disk placement (NetApp)** table, so every disk uses the default FlexVol of its array credentials. Each NetApp array credentials mapped in a Cluster Conversion must have a **Default FlexVol**. Otherwise the conversion cannot be submitted, and the form shows:
+
+```
+Cluster Conversion cannot pick a FlexVol per disk. Set a default FlexVol on NetApp array credentials: <names>.
+```
+
+### Using the CLI or API
+
+The SVM and default FlexVol are set in `spec.netAppConfig` of the `ArrayCreds` resource. Only `svm` is required:
+
+```yaml
+apiVersion: vjailbreak.k8s.pf9.io/v1alpha1
+kind: ArrayCreds
+metadata:
+  name: netapp-netapp
+  namespace: migration-system
+spec:
+  vendorType: netapp
+  netAppConfig:
+    svm: cinder_svm
+    flexVol: cinder_vol1   # optional default FlexVol
+  # secretRef, openstackMapping, ...
+```
+
+To choose the FlexVol for each disk, set `spec.diskPlacementOverridesPerVM` on the `MigrationPlan`. It maps each VM name, as listed in `spec.virtualMachines`, to a map from the vSphere disk label to the FlexVol:
+
+```yaml
+apiVersion: vjailbreak.k8s.pf9.io/v1alpha1
+kind: MigrationPlan
+metadata:
+  name: vm-migration-app1
+  namespace: migration-system
+spec:
+  migrationTemplate: migrationtemplate-app1
+  diskPlacementOverridesPerVM:
+    app-server-01:
+      "Hard disk 1": cinder_vol1
+      "Hard disk 3": cinder_vol_2
+  virtualMachines:
+    - - app-server-01
+```
+
+- List only the disks that need a FlexVol other than the default. Disks without an entry use the ArrayCreds default.
+- Entries for disks that are not on NetApp-backed datastores are ignored.
+- vJailbreak does not check the FlexVol names in this field against the SVM. A name that does not exist in the SVM, or that is not a valid Cinder pool, makes the migration fail for that disk. Use names from the ArrayCreds `status.backendTargets` list for the SVM.
+
+### NetApp prerequisites
+
+- The NetApp backend is configured in PCD Cinder, and its volume service is running
+- The FlexVols you use are pools of that Cinder backend
+- The ESXi hosts have SAN connectivity (iSCSI or Fibre Channel) to the SVM
+- vJailbreak can reach the ONTAP management interface on port 443
+
 ## Hitachi Vantara
 
 Hitachi Vantara VSP arrays are supported for Storage Accelerated Copy, and the workflow is the same as for the other vendors. A Cinder backend backed by a Hitachi driver is auto-discovered and shown as **Hitachi Vantara** on the Storage Management page.
@@ -354,7 +502,7 @@ If not already done:
    - **Username**: Array administrator username
    - **Password**: Array administrator password
    - **Skip SSL Verification**: Enable for testing environments (disable in production)
-   - **NetApp only**: SVM and FlexVol where LUNs will be created
+   - **NetApp only**: the **SVM** (required) and an optional **Default FlexVol**. If you leave the default empty, you choose a FlexVol for each disk in the migration form. See [NetApp ONTAP](#netapp-ontap)
    - **Hitachi Vantara only**: optional Pool ID and REST Port (see [Hitachi Vantara](#hitachi-vantara))
 5. Click **Save**
 6. The system will:
@@ -377,7 +525,8 @@ If not already done:
 ![Storage Accelerated Copy](../../../assets/trigger-mig.png)
 
 2. The UI will automatically map datastores to ArrayCreds if everything is configured correctly
-3. Start the migration - it will use array-level XCOPY for data transfer
+3. **NetApp only**: review the **Disk placement (NetApp)** table under the datastore mapping. Each disk shows the default FlexVol of its array. Choose a different FlexVol for any disk that should go elsewhere, and choose one for every disk that has no default. The migration cannot start until every NetApp disk has a FlexVol (see [Choosing a FlexVol per disk](#choosing-a-flexvol-per-disk))
+4. Start the migration - it will use array-level XCOPY for data transfer
 
 :::note
 **Auto-Discovery Benefits:**
@@ -408,6 +557,7 @@ When Storage Accelerated Copy is enabled, the migration follows this workflow:
 │                                                                 │
 │  4. For Each Disk:                                              │
 │     ├── Create target volume on storage array                   │
+│     │   (NetApp: LUN in the disk's FlexVol)                     │
 │     ├── Import volume to Cinder (manage existing)               │
 │     ├── Create/update initiator group with ESXi IQN             │
 │     ├── Map volume to ESXi host                                 │
@@ -444,6 +594,7 @@ When using Storage Accelerated Copy, you'll see these additional migration phase
 - **VMFS datastores only**: NFS datastores are not supported
 - **No CBT support**: Changed Block Tracking is not used; a full disk copy is performed
 - **Single array per datastore**: Each datastore can only be mapped to one ArrayCreds
+- **NetApp: one FlexVol per disk**: A disk's LUN is created in a single FlexVol. Cluster Conversion uses only the default FlexVol of the array credentials
 
 ## Troubleshooting
 
@@ -533,10 +684,40 @@ Error: failed to manage existing volume: volume not found on backend
    - **Pure Storage**: Volume name must match exactly
    - **NetApp**: Full LUN path must be provided
 
+   **NetApp**: the LUN is imported with the disk's FlexVol as its Cinder pool (`<cinder-host>#<flexvol>`). If that FlexVol is not a pool of the Cinder backend, or does not match the volume type, Cinder rejects the import. Check the FlexVol shown for the disk on the migration's **Details** tab, then choose a FlexVol that the backend serves (see the backend's `netapp_pool_name_search_pattern`) and [retry the migration](../../guides/how-to/retry_failed_migration/).
+
 4. Review Cinder logs for detailed errors:
    - Check PCD Cinder volume service logs
    - Look for backend connection issues
    - Verify the `cinderHost` field in ArrayCreds matches a running Cinder service
+
+#### NetApp: Disk Has No FlexVol
+
+**Symptoms:**
+```
+disk "Hard disk 2" has no NetApp FlexVol: choose one for it in the migration form or set a default FlexVol on ArrayCreds "netapp-netapp"
+```
+
+**Cause:** The disk is on a NetApp-backed datastore, no FlexVol was chosen for it, and its array credentials have no **Default FlexVol**. The migration form blocks this case, so it usually happens with a `MigrationPlan` created through the CLI or API, or when the default was removed after the plan was created.
+
+**Resolution:** Do one of the following, then [retry the migration](../../guides/how-to/retry_failed_migration/):
+- In the retry form, choose a FlexVol for the disk in the **Disk placement (NetApp)** table.
+- Set a **Default FlexVol** on the array credentials in **Storage Management**.
+- Add the disk to `spec.diskPlacementOverridesPerVM` of the `MigrationPlan` (see [Using the CLI or API](#using-the-cli-or-api)).
+
+#### NetApp Array Credentials Validation Failed
+
+**Symptoms:** The NetApp entry on the **Storage Management** page shows a failed validation, with one of these messages:
+```
+NetApp ArrayCreds require spec.netAppConfig.svm to be set.
+SVM "<svm>" not found on the NetApp array
+FlexVol "<flexvol>" not found on SVM "<svm>"
+```
+
+**Resolution:**
+- Enter the **SVM** name. It is required.
+- Make sure the SVM exists on the array and that the array user can see it.
+- If you set a **Default FlexVol**, make sure it exists in that SVM. Otherwise clear the field and choose a FlexVol for each disk in the migration form.
 
 #### vmkfstools Clone Failed
 
