@@ -365,6 +365,8 @@ The **FlexVol** list holds the FlexVols discovered in the array's SVM:
 - If there is no default, the first entry reads **— choose —**, and you must pick a FlexVol for that disk.
 - To use a different FlexVol for one disk, pick it from the list. Other disks are not affected.
 
+![Disk placement (NetApp) table in the migration form, with a disk that still needs a FlexVol](../../../assets/netapp-disk-placement.png)
+
 **The migration cannot be submitted until every NetApp disk has a FlexVol.** If any disk has neither a FlexVol chosen for it nor a default on its array credentials, the table shows the following error, and the **Start Migration** button (**Retry** when retrying) stays disabled:
 
 ```
@@ -382,6 +384,8 @@ FlexVol choices belong to a specific VM, so they are not saved in [Migration Tem
 ### Viewing where each disk was placed
 
 On the migration's detail page, the **Disks** section of the **Details** tab has a **FlexVol** column for NetApp disks:
+
+![FlexVol column in the Disks section of the migration Details tab](../../../assets/netapp-details-flexvol.png)
 
 | Value | Meaning |
 |-------|---------|
