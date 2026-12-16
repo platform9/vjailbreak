@@ -13,16 +13,6 @@ The vTPM itself cannot be migrated. It is removed from the source VM before migr
 Windows 11 with vTPM requires an account for login to the VM. Users may need to reset their PIN after disabling vTPM. Ensure you have a **backup email configured** to reset the PIN or recover the password post-migration.
 :::
 
-## Impact of Removing the vTPM
-
-:::caution
-- **TPM contents are permanently lost**: Removing a vTPM device in vCenter permanently erases all cryptographic keys, secrets, and state data stored inside that virtual TPM.
-- **TPM-bound encrypted data becomes inaccessible**: If the guest OS used the vTPM to encrypt drives or files (such as BitLocker, or Linux LUKS bound to the TPM), that data remains on the disk but cannot be decrypted without an external recovery key.
-:::
-
-- **Fresh virtual TPM hardware**: When you enable vTPM for the migrated VM, PCD provisions a brand-new, empty swtpm TPM 2.0 device. None of the state from the VMware vTPM is carried over.
-- **Re-enabling guest security**: After the VM boots in PCD with the new vTPM attached, you must re-enable and reconfigure any OS-level features that depend on it, such as BitLocker, Windows Hello, Credential Guard, or Linux LUKS key bindings.
-
 ## Precautions
 
 Complete these steps **inside the guest OS, in this order, before making any changes in vCenter** (disabling VBS, changing encryption policies, or removing the vTPM):
@@ -32,6 +22,16 @@ Complete these steps **inside the guest OS, in this order, before making any cha
 3. **Disable Credential Guard**, if it is running.
 
 If you skip these steps, the migrated VM may fail to boot, or the migration may fail during conversion. The detailed steps are in [Step 1: Back Up Keys and Decrypt the Guest OS](#step-1-back-up-keys-and-decrypt-the-guest-os).
+
+## Impact of Removing the vTPM
+
+:::caution
+- **TPM contents are permanently lost**: Removing a vTPM device in vCenter permanently erases all cryptographic keys, secrets, and state data stored inside that virtual TPM.
+- **TPM-bound encrypted data becomes inaccessible**: If the guest OS used the vTPM to encrypt drives or files (such as BitLocker, or Linux LUKS bound to the TPM), that data remains on the disk but cannot be decrypted without an external recovery key.
+:::
+
+- **Fresh virtual TPM hardware**: When you enable vTPM for the migrated VM, PCD provisions a brand-new, empty swtpm TPM 2.0 device. None of the state from the VMware vTPM is carried over.
+- **Re-enabling guest security**: After the VM boots in PCD with the new vTPM attached, you must re-enable and reconfigure any OS-level features that depend on it, such as BitLocker, Windows Hello, Credential Guard, or Linux LUKS key bindings.
 
 ## Prerequisites
 
