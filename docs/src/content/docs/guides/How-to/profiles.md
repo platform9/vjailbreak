@@ -78,6 +78,10 @@ The property key field in the profile form offers autocomplete suggestions for c
 ![img1](../../../../../public/images/create_profile.png)
 
 :::note
+To migrate VMs with vTPM, see the [vTPM Migration Guide](../vtpm_migration/) for the TPM profile and flavor settings.
+:::
+
+:::note
 We are not limited to these keys. Any valid OpenStack Cinder `volume_image_metadata` key can be used.
 :::
 
