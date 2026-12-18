@@ -34,10 +34,14 @@ Storage Accelerated Copy bypasses this limitation by:
 
 ### Requirements
 
-- **Supported storage arrays**: Pure Storage FlashArray, NetApp ONTAP, or Hitachi Vantara VSP
+- **Supported storage arrays**: Pure Storage FlashArray, NetApp ONTAP, Hitachi Vantara VSP, HPE 3PAR / Primera / Alletra 9000 / Alletra MP, or HPE Nimble / Alletra 5000 / 6000
 - **Shared storage**: Both VMware datastores and PCD must be backed by the same storage array.
 - **ESXi SSH access**: SSH access to ESXi hosts with root privileges
-- **Storage connectivity**: ESXi hosts must be connected to the storage array via iSCSI (initiators configured) or Fibre Channel
+- **ESXi visibility of the target location**: each ESXi host must already reach, over FC or iSCSI, the place on the array where vJailbreak creates the target volume. On NetApp this is the SVM the PCD Cinder backend serves, which may differ from the SVM of the source datastore. vJailbreak does not configure zoning, iSCSI discovery or CHAP.
+
+:::caution[Read the full requirements before the first migration]
+Most Storage Accelerated Copy failures come from a missing requirement outside vJailbreak: FC zoning or iSCSI discovery to the target, host objects or igroups on the array, or a Cinder backend that does not own the target pool. See [Storage Accelerated Copy Requirements](../storage-accelerated-copy-requirements/) for every requirement, how to check it, an error-to-cause table and a pre-migration checklist.
+:::
 
 ## Supported Storage Arrays
 
@@ -46,6 +50,8 @@ Storage Accelerated Copy bypasses this limitation by:
 | Pure Storage | FlashArray | 
 | NetApp   | ONTAP    | 
 | Hitachi  | Vantara VSP family |
+| HPE | 3PAR StoreServ, Primera, Alletra 9000, Alletra MP (block) |
+| HPE | Nimble Storage, Alletra 5000, Alletra 6000 |
 
 :::note
 Additional storage vendors may be added in future releases. The storage SDK is designed to be extensible.
@@ -57,7 +63,7 @@ Before using Storage Accelerated Copy, ensure the following prerequisites are me
 
 ### 1. Storage Array Configuration
 
-- Storage array must be accessible from both VMware ESXi hosts and PCD compute nodes
+- Storage array must be accessible from both VMware ESXi hosts and PCD compute nodes. The ESXi hosts must reach the **target location** (for NetApp, the target SVM) over FC or iSCSI; see [ESXi to target storage visibility](../storage-accelerated-copy-requirements/#esxi-to-target-storage-visibility)
 - VMware datastores must be VMFS volumes backed by LUNs on the supported storage array
 - PCD Cinder must be configured with a backend driver for the same storage array
 - Cinder volume types must be created and mapped to the storage array backend
@@ -211,10 +217,14 @@ If the SSH connection fails:
 
 | Source | Destination | Port | Protocol | Purpose |
 |--------|-------------|------|----------|---------|
-| vJailbreak | ESXi hosts | 22 | TCP | SSH for vmkfstools commands |
+| vJailbreak | ESXi hosts (management IP of `vmk0`) | 22 | TCP | SSH for vmkfstools commands |
 | ESXi hosts | Storage array | 3260 | TCP | iSCSI (if using iSCSI) |
 | ESXi hosts | Storage array | Various | FC | Fibre Channel (if using FC) |
-| vJailbreak | Storage array | 443 | TCP | Storage array API |
+| vJailbreak | Storage array | 443 | TCP | Storage array API (Pure, NetApp cluster management LIF, Hitachi, HPE Primera / Alletra) |
+| vJailbreak | Storage array | 8080 | TCP | Storage array API (HPE 3PAR StoreServ WSAPI) |
+| vJailbreak | Storage array | 5392 | TCP | Storage array API (HPE Nimble / Alletra 5000 / 6000) |
+
+Hitachi and HPE ports can be changed with the **REST Port** field of the array credentials.
 
 ## Configuration
 
@@ -301,7 +311,7 @@ After adding PCD credentials to vJailbreak, the system automatically creates Arr
 - `vt-pure-iscsi-pure-iscsi-2` (Vendor: Pure Storage, Credentials: Pending)
 
 :::tip
-Only storage backends with supported vendors (Pure Storage, NetApp, and Hitachi Vantara) can be configured for array-level XCOPY operations. NFS and other backends are still auto-discovered, but cannot be used for Storage Accelerated Copy. Support for additional storage vendors will be added in future releases.
+Only storage backends with supported vendors (Pure Storage, NetApp, Hitachi Vantara and HPE) can be configured for array-level XCOPY operations. NFS and other backends are still auto-discovered, but cannot be used for Storage Accelerated Copy. Support for additional storage vendors will be added in future releases.
 :::
 
 ## Hitachi Vantara
@@ -320,8 +330,42 @@ When you edit a Hitachi Vantara entry, an extra **Hitachi Vantara Target** secti
 ### Hitachi prerequisites
 
 - The Hitachi backend is configured in PCD Cinder and its volume service is running
-- The ESXi hosts have SAN connectivity (iSCSI or Fibre Channel) to the array
+- The ESXi hosts have SAN connectivity (iSCSI or Fibre Channel) to the storage ports the Hitachi Cinder driver maps volumes on
 - vJailbreak can reach the array's management endpoint
+
+See [Hitachi Vantara VSP requirements](../storage-accelerated-copy-requirements/#hitachi-vantara-vsp) for the full list.
+
+## HPE
+
+Two HPE array families are supported for Storage Accelerated Copy:
+
+| Vendor type on the Storage Management page | Arrays | Management API |
+|-------|--------|----------------|
+| **HPE 3PAR / Primera / Alletra 9000 / Alletra MP** | 3PAR StoreServ, Primera, Alletra 9000, Alletra MP (block) | WSAPI, port 443 (Primera, Alletra) or 8080 (3PAR). vJailbreak tries 443, then 8080. |
+| **HPE Nimble / Alletra 5000 / 6000** | Nimble Storage, Alletra 5000, Alletra 6000 | NimbleOS REST API, port 5392 |
+
+The workflow is the same as for the other vendors. vJailbreak creates the target volume through the array's API, and the HPE Cinder driver presents it to the ESXi host.
+
+### HPE-specific fields
+
+When you edit an HPE entry, an **HPE Target** section is shown with the **REST Port** and the **Volume creation settings**. vJailbreak reads the settings it needs to create the volume (pool or CPG, provisioning, compression or dedupe, and for Nimble the performance policy, folder, IOPS limit and encryption) from the mapped Cinder volume type and backend. Those values are locked. Set only the settings Cinder cannot report; the section shows which ones are missing.
+
+| Field | Description |
+|-------|-------------|
+| **REST Port** | Overrides the management API port. |
+| **CPG** (3PAR family) | The CPG target volumes are created in. Taken from the Cinder pool; set it only when the backend has several CPGs and the mapping names none. |
+| **Pool** (Nimble) | The Nimble pool target volumes are created in. Cinder does not report it, so set it to the backend's `nimble_pool_name` when the array has more than one pool. |
+| **Provisioning** | Thin, full, or dedup (3PAR family), matching the Cinder volume type. Primera-class arrays support only thin, or dedup with compression. |
+
+### HPE prerequisites
+
+- **3PAR family:** a host object for each ESXi host, with its WWPNs or IQN and the VMware persona, in the same virtual domain as the CPG. vJailbreak does not create host objects.
+- **Nimble:** the HPE Nimble Cinder driver can export volumes to the ESXi initiators.
+- The HPE Cinder backend is configured in PCD and its volume service is running.
+- The ESXi hosts are zoned to, or have iSCSI sessions with, the array ports the HPE Cinder driver exports volumes on.
+- ESXi reports Nimble volumes as `eui.` devices, not `naa.` devices.
+
+See the [HPE requirements](../storage-accelerated-copy-requirements/#hpe-3par-primera-alletra-9000-and-alletra-mp) for the full list.
 
 ## Using the UI
 
@@ -409,7 +453,7 @@ When Storage Accelerated Copy is enabled, the migration follows this workflow:
 │  4. For Each Disk:                                              │
 │     ├── Create target volume on storage array                   │
 │     ├── Import volume to Cinder (manage existing)               │
-│     ├── Create/update initiator group with ESXi IQN             │
+│     ├── Prepare host mapping (host, igroup or Cinder driver)    │
 │     ├── Map volume to ESXi host                                 │
 │     ├── Rescan ESXi storage adapters                            │
 │     ├── Wait for target device to appear                        │
@@ -487,8 +531,10 @@ Error: failed to connect to storage array: authentication failed
 
 **Symptoms:**
 ```
-Error: timeout waiting for device naa.624a9370... to appear on ESXi host
+target device naa.624a9370... not visible on ESXi: device naa.624a9370... not visible after 2m0s
 ```
+
+**Cause:** the ESXi host has no storage path to the location where the target volume was created. This is the most common Storage Accelerated Copy failure. Check the [ESXi to target storage visibility](../storage-accelerated-copy-requirements/#esxi-to-target-storage-visibility) requirements first: FC zoning to the target SVM's LIFs (NetApp), iSCSI discovery and sessions to the target, NetApp Selective LUN Map, and the ports used by the Hitachi or HPE Cinder driver.
 
 **Solutions:**
 1. Verify iSCSI initiator is configured on ESXi:
@@ -636,6 +682,10 @@ When a Storage Accelerated Copy migration fails, vJailbreak deletes the target v
 Only remove volumes that belong to the failed migration, which you can identify by the `vjb-` prefix and the VM and disk name in the error. Do not remove a volume that is attached to a running VM. Retention periods and purge permissions depend on your array configuration, so check your array's documentation if the steps above do not apply.
 :::
 
+### Other Errors
+
+For an error not listed above, see [Error to missing requirement](../storage-accelerated-copy-requirements/#error-to-missing-requirement).
+
 ### Checking ArrayCreds Status
 
 You can check the status of your storage array credentials in the UI:
@@ -647,7 +697,7 @@ You can check the status of your storage array credentials in the UI:
 
 ## Best Practices
 
-1. **Validate prerequisites first**: Ensure all connectivity and credentials are working before starting migrations
+1. **Validate prerequisites first**: Work through the [pre-migration checklist](../storage-accelerated-copy-requirements/#pre-migration-checklist), including the visibility smoke test, before starting migrations
 2. **Schedule during maintenance windows**: VMs must be powered off during copy
 3. **Monitor array performance**: Large migrations can impact array performance
 4. **Use for large VMs**: The setup overhead makes this most beneficial for VMs with large disks
