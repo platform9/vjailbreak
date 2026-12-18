@@ -115,7 +115,7 @@ This is the most important section. Each ESXi host must already reach the **targ
     lun igroup create -vserver <target-svm> -igroup <esxi-host>-fc -protocol fcp -ostype vmware -initiator <wwpn1>,<wwpn2>
     ```
 
-    vJailbreak reuses an existing igroup that contains the host's initiators.
+    vJailbreak maps the LUN to **every** igroup on the target SVM that contains any of the host's initiators, whatever their protocol. On a host with both adapters online, make sure only igroups of **one** protocol on the target SVM hold the host's initiators, or the LUN is presented over both protocols.
   - **Pure Storage:** register each ESXi host with a single protocol. A host object that holds both IQNs and WWNs presents every connected volume over both protocols, which VMware does not support. If you need both protocols, create **two host objects** for the ESXi host, one with its WWNs and one with its IQN. For hosts with both adapters online, vJailbreak connects the target volume through the host object on the protocol the source datastore uses.
   - **Hitachi Vantara and HPE:** supported, as long as the Cinder backend's protocol is one the host uses to reach that array.
 - Whether XCOPY is still offloaded when the source and target LUNs use different protocols is not documented by VMware or the array vendors. The copy completes either way. Use the same protocol for both if you can.
@@ -165,7 +165,7 @@ This is the most important section. Each ESXi host must already reach the **targ
 | Requirement | Why | Failure without it |
 |---|---|---|
 | The **Pool** on the array credentials is set to the Cinder backend's `nimble_pool_name`. You can leave it empty only when the array has one pool. | Cinder does not report the Nimble pool, so vJailbreak cannot read it from PCD | Validation fails on a multi-pool array: `Cinder does not expose the Nimble pool (cinder.conf nimble_pool_name) and the array has several (pools: ...)` |
-| Volume settings match the Cinder volume type and backend: thin or full provisioning (`san_thin_provision`), and the `nimble:dedupe`, `nimble:perfpol-name`, `nimble:folder`, `nimble:iops-limit` and `nimble:encryption` extra specs. Settings Cinder cannot report must be set on the array credentials; the Storage Management page lists them. | The volume is created as Cinder would create it | Validation lists the missing settings, or the import into Cinder fails |
+| Volume settings match the Cinder volume type and backend: thin or full provisioning (`san_thin_provision`), and the `nimble:dedupe`, `nimble:perfpol-name`, `nimble:folder`, `nimble:iops-limit` and `nimble:encryption` extra specs. Settings Cinder cannot report must be set on the array credentials; the **Credentials** → **Storage Array** page lists them. | The volume is created as Cinder would create it | Validation lists the missing settings, or the import into Cinder fails |
 | The HPE Nimble Cinder driver can export volumes to the ESXi host (initiator groups for the ESXi initiators on the driver's data ports) | vJailbreak asks the Cinder driver to map the volume | Device not visible after 2 minutes |
 
 :::note
@@ -191,7 +191,7 @@ ESXi reports Nimble volumes as `eui.` devices, not `naa.` devices. Look for `eui
 |---|---|---|
 | The VM's disks are on **VMFS** datastores backed by a mapped array, with a **single extent** | The copy clones from VMFS to a LUN, and the datastore is matched to the array by its first extent | The datastore is not eligible, or the copy is slow |
 | **Every datastore** of the VM is mapped to array credentials. One VM can span several arrays. | Each disk is copied within its own array | `VM ... uses datastore(s) ... with no ArrayCreds mapping; storage-accelerated copy needs every datastore mapped` |
-| Each datastore is mapped to the array credentials of the **array that actually backs it**. Watch for two array credentials that claim the same datastore, for example two SVMs of one NetApp cluster. | A wrong mapping makes the copy cross arrays, which is not offloaded | Slow copy, with a warning in the migration log |
+| Each datastore is mapped to the array credentials of the **array that actually backs it**. Watch for two array credentials that claim the same datastore, for example two SVMs of one NetApp cluster. | A wrong mapping makes the copy cross arrays, which is not offloaded | Slow (software) copy, with no warning |
 | Datastore names are unique across the vCenters and datacenters in use | Datastores are mapped by name | The wrong array credentials are used |
 | **No snapshots** on the VM. Delete or consolidate them before migrating; vJailbreak does not remove them on this path. | VMware does not offload clones of disks with snapshots ([Broadcom KB 318941](https://knowledge.broadcom.com/external/article/318941/)) | Slow (software) copy |
 | A downtime window | Storage Accelerated Copy is cold: vJailbreak powers the VM off before the copy | The VM is down for the duration of the copy |
@@ -205,7 +205,7 @@ ESXi reports Nimble volumes as `eui.` devices, not `naa.` devices. Look for `eui
 
 ## Error to missing requirement
 
-Errors appear in the migration's log and status, or in the array credentials' validation message.
+Most errors appear in the migration's log and status, or in the array credentials' validation message. Errors raised before any migration is created appear only in the controller-manager log (`kubectl -n migration-system logs deploy/migration-controller-manager`).
 
 | Error or symptom | Most likely missing requirement | Section |
 |---|---|---|
@@ -224,7 +224,7 @@ Errors appear in the migration's log and status, or in the array credentials' va
 | Copy completes but is very slow; the log shows `/DataMover/HardwareAcceleratedMove is 0` or `reports VAAI Clone Status unsupported` | Hardware acceleration disabled on ESXi, or the device does not support XCOPY | [ESXi](#esxi-host-configuration) |
 | Copy is slow, no warning | Datastore mapped to the wrong array, snapshots on the VM, or source and target in different clusters | [Protocol rules](#protocol-rules), [Source VMs](#source-vms-and-datastores) |
 | `VM ... uses datastore(s) ... with no ArrayCreds mapping` | A datastore of the VM is not mapped | [Source VMs](#source-vms-and-datastores) |
-| Migration plan stays pending with `ArrayCreds '<name>' is not validated` | An entry in the mapping has not validated | [vJailbreak prerequisites](#vjailbreak-prerequisites) |
+| The migration plan does not start; the controller-manager log shows `ArrayCreds '<name>' is not validated` | An entry in the mapping has not validated | [vJailbreak prerequisites](#vjailbreak-prerequisites) |
 
 ## Pre-migration checklist
 
@@ -252,7 +252,7 @@ Do this once per ESXi cluster and per target location (array, NetApp target SVM 
 **Array**
 
 - [ ] Pure Storage: one host object per ESXi host and protocol.
-- [ ] NetApp: the SVM is the target SVM; FlexVols are Cinder pools; the API user can create LUNs, igroups and LUN maps on the target SVM; for hosts with FC and iSCSI both online, an igroup exists on the target SVM with one protocol's initiators.
+- [ ] NetApp: the SVM is the target SVM; FlexVols are Cinder pools; the API user can create LUNs, igroups and LUN maps on the target SVM; for hosts with FC and iSCSI both online, igroups on the target SVM hold the host's initiators for one protocol only.
 - [ ] Hitachi Vantara: the driver's ports and group creation are configured, and ESXi is zoned to those ports.
 - [ ] HPE 3PAR family: a VMware-persona host object per ESXi host, in the same virtual domain as the CPG.
 - [ ] HPE Nimble: the pool is set to the backend's `nimble_pool_name` on multi-pool arrays.

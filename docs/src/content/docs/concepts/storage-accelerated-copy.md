@@ -339,7 +339,7 @@ See [Hitachi Vantara VSP requirements](../storage-accelerated-copy-requirements/
 
 Two HPE array families are supported for Storage Accelerated Copy:
 
-| Vendor type on the Storage Management page | Arrays | Management API |
+| Vendor type on the Storage Array page | Arrays | Management API |
 |-------|--------|----------------|
 | **HPE 3PAR / Primera / Alletra 9000 / Alletra MP** | 3PAR StoreServ, Primera, Alletra 9000, Alletra MP (block) | WSAPI, port 443 (Primera, Alletra) or 8080 (3PAR). vJailbreak tries 443, then 8080. |
 | **HPE Nimble / Alletra 5000 / 6000** | Nimble Storage, Alletra 5000, Alletra 6000 | NimbleOS REST API, port 5392 |
@@ -374,13 +374,13 @@ Storage Accelerated Copy can be configured entirely through the vJailbreak UI wi
 ### Step 1: Add PCD Credentials
 
 If not already done:
-1. Navigate to **Credentials** → **PCD/OpenStack**
+1. Navigate to **Credentials** → **PCD**
 2. Add your PCD credentials
 3. vJailbreak will automatically discover all storage volume backends configured in PCD
 
 ### Step 2: Configure Storage Array Credentials
 
-1. Navigate to **Storage Management**
+1. Navigate to **Credentials** → **Storage Array**
 2. You'll see auto-discovered entries for each PCD storage backend:
    - **Name**: Auto-generated (e.g., `netapp-netapp`, `vt-pure-iscsi-pure-iscsi-1`)
    - **Vendor**: Auto-identified from driver type
@@ -451,9 +451,9 @@ When Storage Accelerated Copy is enabled, the migration follows this workflow:
 │  3. Power Off Source VM (required for XCOPY)                    │
 │                                                                 │
 │  4. For Each Disk:                                              │
+│     ├── Prepare host mapping (host, igroup or Cinder driver)    │
 │     ├── Create target volume on storage array                   │
 │     ├── Import volume to Cinder (manage existing)               │
-│     ├── Prepare host mapping (host, igroup or Cinder driver)    │
 │     ├── Map volume to ESXi host                                 │
 │     ├── Rescan ESXi storage adapters                            │
 │     ├── Wait for target device to appear                        │
@@ -462,7 +462,7 @@ When Storage Accelerated Copy is enabled, the migration follows this workflow:
 │                                                                 │
 │  5. Convert Volumes (same as normal migration)                  │
 │                                                                 │
-│  6. Create Target VM in PCD                               │
+│  6. Create Target VM in PCD                                     │
 │                                                                 │
 └─────────────────────────────────────────────────────────────────┘
 ```
@@ -513,7 +513,7 @@ Error: failed to connect to storage array: authentication failed
 
 **Solutions:**
 1. Verify credentials in the Storage Management UI:
-   - Navigate to **Storage Management**
+   - Navigate to **Credentials** → **Storage Array**
    - Check the array credentials are correct
    - Re-enter credentials if needed
 
@@ -690,7 +690,7 @@ For an error not listed above, see [Error to missing requirement](../storage-acc
 
 You can check the status of your storage array credentials in the UI:
 
-1. Navigate to **Storage Management**
+1. Navigate to **Credentials** → **Storage Array**
 2. Check the **Credentials** column - it should show "Valid" after successful configuration
 3. The system will display discovered datastores for each array
 4. Any validation errors will be shown in the status column
