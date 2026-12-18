@@ -61,7 +61,7 @@ Everything looks correct on the array. What is missing is the path from `esxi01`
 | Array | Endpoint | Default port |
 |---|---|---|
 | Pure Storage FlashArray | FlashArray management address | 443 |
-| NetApp ONTAP | **Cluster** management LIF (`https://<host>/api`). vJailbreak reads SVMs, volumes, LUNs and igroups across the cluster. | 443 |
+| NetApp ONTAP | Cluster management LIF (`https://<host>/api`) recommended: vJailbreak reads SVMs, volumes, LUNs and igroups across the cluster, which an SVM management LIF may not allow. | 443 |
 | Hitachi Vantara VSP | Configuration Manager REST API | 443, or the **REST Port** set on the array credentials |
 | HPE 3PAR / Primera / Alletra 9000 / Alletra MP | WSAPI | 443 on Primera and Alletra; 8080 on 3PAR StoreServ. vJailbreak tries 443, then 8080, unless a **REST Port** is set. |
 | HPE Nimble / Alletra 5000 / 6000 | NimbleOS REST API | 5392, or the **REST Port** set on the array credentials |

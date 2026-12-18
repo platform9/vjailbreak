@@ -53,6 +53,8 @@ Most Storage Accelerated Copy failures come from a missing requirement outside v
 | HPE | 3PAR StoreServ, Primera, Alletra 9000, Alletra MP (block) |
 | HPE | Nimble Storage, Alletra 5000, Alletra 6000 |
 
+HPE arrays are supported as of v0.7.0.
+
 :::note
 Additional storage vendors may be added in future releases. The storage SDK is designed to be extensible.
 :::
@@ -337,7 +339,7 @@ See [Hitachi Vantara VSP requirements](../storage-accelerated-copy-requirements/
 
 ## HPE
 
-Two HPE array families are supported for Storage Accelerated Copy:
+As of v0.7.0, two HPE array families are supported for Storage Accelerated Copy:
 
 | Vendor type on the Storage Array page | Arrays | Management API |
 |-------|--------|----------------|
@@ -398,7 +400,7 @@ If not already done:
    - **Username**: Array administrator username
    - **Password**: Array administrator password
    - **Skip SSL Verification**: Enable for testing environments (disable in production)
-   - **NetApp only**: SVM and FlexVol where LUNs will be created
+   - **NetApp only**: the SVM where LUNs will be created (required), and an optional default FlexVol. Without a default, you choose a FlexVol for each disk in the migration form
    - **Hitachi Vantara only**: optional Pool ID and REST Port (see [Hitachi Vantara](#hitachi-vantara))
 5. Click **Save**
 6. The system will:
@@ -588,7 +590,7 @@ Error: failed to manage existing volume: volume not found on backend
 
 **Symptoms:**
 ```
-Error: vmkfstools clone failed: Unable to create raw disk
+clone failed for disk <n> after <duration>: vmkfstools exited with status <code> at <percent>%
 ```
 
 **Solutions:**
@@ -625,7 +627,7 @@ Error: vmkfstools clone failed: Unable to create raw disk
 
 **Symptoms:**
 ```
-Error: clone progress stalled - no update for 5 minutes
+clone for disk <n> stopped at <percent>% after <duration> without reporting an exit status
 ```
 
 **Solutions:**
@@ -651,24 +653,22 @@ Error: clone progress stalled - no update for 5 minutes
    - Verify stable connectivity between ESXi and storage array
    - Check for packet loss or latency issues
 
-5. Consider increasing timeout settings:
-   - For very large disks, the operation may take longer than expected
-   - Monitor array performance to ensure copy is progressing
+5. vJailbreak does not time out a clone that is still running. This error means the `vmkfstools` process on the ESXi host ended without reporting an exit status, for example because it was killed or the host rebooted. The end of the clone log is included in the error.
 
 #### Retry Fails: Volume Name Already in Use on the Array
 
 **Symptoms:**
 ```
-failed to create target volume vjb-<vm-name>-<disk-name>: failed to create volume vjb-<vm-name>-<disk-name>: Response code: 400, ResponeBody: [{"msg": "Name belongs to a volume that has been destroyed and is pending eradication.", ...}]
+failed to create target volume vjb-<id>-<vm-name>-<disk-name>: failed to create volume vjb-<id>-<vm-name>-<disk-name>: Response code: 400, ResponeBody: [{"msg": "Name belongs to a volume that has been destroyed and is pending eradication.", ...}]
 ```
 
 **Cause:**
 
-When a Storage Accelerated Copy migration fails, vJailbreak deletes the target volume it created on the array (named `vjb-<vm-name>-<disk-name>`). Many arrays do not remove a deleted volume immediately. They keep it in a trash or recovery queue for a retention period and continue to reserve its name. A retry creates a volume with the same name, so it fails until the deleted volume is purged. How long the volume is retained, and how to purge it, depend on the array.
+When a Storage Accelerated Copy migration fails, vJailbreak deletes the target volume it created on the array (named `vjb-<id>-<vm-name>-<disk-name>`, where `<id>` is derived from the VM's UUID). Many arrays do not remove a deleted volume immediately. They keep it in a trash or recovery queue for a retention period and continue to reserve its name. A retry creates a volume with the same name, so it fails until the deleted volume is purged. How long the volume is retained, and how to purge it, depend on the array.
 
 **Resolution:**
 
-1. Note the volume name from the error message (`vjb-<vm-name>-<disk-name>`).
+1. Note the volume name from the error message (`vjb-<id>-<vm-name>-<disk-name>`).
 2. On the storage array, remove the leftover volume as described below.
 3. [Retry the migration](../../guides/how-to/retry_failed_migration/).
 
@@ -676,7 +676,9 @@ When a Storage Accelerated Copy migration fails, vJailbreak deletes the target v
 |-------|------------------------|----------------------------|
 | **Pure Storage FlashArray** | The volume is destroyed and moved to **Destroyed Volumes**. It stays there, with its name reserved, until the array's eradication delay expires (24 hours by default). | Eradicate the volume: in the Purity UI go to **Storage → Volumes → Destroyed Volumes** and eradicate it, or run `purevol eradicate <volume-name>`. Alternatively, wait for the eradication delay to expire. |
 | **NetApp ONTAP** | vJailbreak deletes the LUN. If the containing volume was also deleted, ONTAP keeps it in the volume recovery queue for its retention period. | Check for a leftover LUN with the same name and delete it. If a deleted volume is in the recovery queue, run `volume recovery-queue show`, then `volume recovery-queue purge -vserver <svm> -volume <volume-name>`. |
-| **Hitachi Vantara VSP** | The LDEV is deleted directly, with no recycle bin. A leftover LDEV is usually from an interrupted cleanup. | Look for an LDEV whose label starts with `vjb-<vm-name>-<disk-name>`. Remove its host group path (LUN mapping), then delete the LDEV. |
+| **Hitachi Vantara VSP** | The LDEV is deleted directly, with no recycle bin. A leftover LDEV is usually from an interrupted cleanup. | Look for an LDEV whose label starts with `vjb-<id>-<vm-name>-<disk-name>`. Remove its host group path (LUN mapping), then delete the LDEV. |
+| **HPE 3PAR / Primera / Alletra 9000 / Alletra MP** | The VV is deleted directly. VV names are limited to 31 characters, so a longer name is shortened to `vjb-<first characters>-<hash>`. A leftover VV is usually from an interrupted cleanup. | Look for a VV whose name starts with `vjb-` and the VM name. Remove its VLUNs (exports), then delete the VV. |
+| **HPE Nimble / Alletra 5000 / 6000** | vJailbreak takes the volume offline, then deletes it. A leftover volume is usually from an interrupted cleanup. | Look for a volume named `vjb-<id>-<vm-name>-<disk-name>`. Take it offline, then delete it. |
 
 :::caution
 Only remove volumes that belong to the failed migration, which you can identify by the `vjb-` prefix and the VM and disk name in the error. Do not remove a volume that is attached to a running VM. Retention periods and purge permissions depend on your array configuration, so check your array's documentation if the steps above do not apply.
