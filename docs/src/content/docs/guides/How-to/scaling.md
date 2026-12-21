@@ -83,13 +83,15 @@ Agent scale-up **is supported** in L2-only network environments in PCD.
 4. **The agent becomes available.** While the agent is still coming up, the Agents tab shows no IP address for it. Once it reports `Ready`, its IP address appears and it starts picking up migrations.
 
 :::note
-If an agent stays in `VMCreated` and never becomes `Ready`, the guest most likely never received a DHCP lease or a default route. Open the agent VM console and check `/var/log/pf9-install.log` — the wait loop logs which of the two conditions is still missing.
+If an agent stays in `VMCreated` and never becomes `Ready`, the guest most likely never received a DHCP lease or a default route. Log in on the agent VM console with the **Agent Password** and check `/var/log/pf9-install.log` — the wait loop logs which of the two conditions is still missing.
 :::
 
 ## Logging into Agent VMs
 
 Agent VMs accept the same SSH key as the primary vJailbreak VM. See [SSH Access](../../../introduction/getting_started/#ssh-access-3-scenarios).
 - **Username**: `ubuntu`
+- **Password**: the **Agent Password** you set in the **Scale Up** form, or in the **Reprovision** dialog when you reprovision the agent. It must be at least 8 characters and at most 72 bytes. The password is applied to the agent through cloud-init and is not stored, so reprovisioning asks for a new one.
+- If the agent has no password, SSH password login on it is disabled; use the key from **Settings** → **Global Settings** → **SSH Access**.
 
 :::note
 VDDK libraries are automatically synced from the primary vJailbreak VM to all agent nodes. You only need to upload VDDK to the primary vJailbreak VM.

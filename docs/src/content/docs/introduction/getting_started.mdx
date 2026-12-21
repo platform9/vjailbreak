@@ -359,7 +359,7 @@ After installation completes, key-based SSH access is set up for the `ubuntu` us
 
 **Agent nodes**
 
-Agent nodes accept the same key. The cloud-init password set on the primary vJailbreak VM is not applied to agent nodes and cannot be used to log in to them. vJailbreak creates agent VMs with its own cloud-init, which sets no password, so SSH password login on agents is always disabled; use the key.
+Agent nodes accept the same key. The cloud-init password set on the primary vJailbreak VM is not applied to agent nodes. An agent has a password only if you set an **Agent Password** when scaling it up or reprovisioning it (see [Logging into Agent VMs](../../guides/how-to/scaling/#logging-into-agent-vms)); otherwise SSH password login on the agent is disabled and you use the key.
 
 ### Copy VDDK Libraries (Standard Copy Only)
 
