@@ -3,19 +3,36 @@ title: Upgrade vJailbreak
 description: How to upgrade vJailbreak to a later version
 ---
 
-vJailbreak supports an in-place upgrade feature to go from one version to another higher version. This feature is supported starting from v0.4.0 as the base to subsequent versions.
+vJailbreak supports in-place upgrades from one version to a later one, starting from v0.4.0 as the base.
 
-During the upgrade, only container images, ConfigMaps, and Custom Resource Definitions (CRDs) are modified. We currently do not support the upgrade of the base vJailbreak image or existing Custom Resources (CRs). Therefore, a pre-upgrade cleanup of these resources is required.
+How an upgrade works depends on the version you upgrade **from**, because the upgrade is driven by the appliance you are running:
 
-## Upgrade Process
+| Upgrading from | Flow | What happens to your data |
+| --- | --- | --- |
+| v0.6.1 or earlier (to v0.7.0) | [Upgrade from v0.6.1 or earlier](#upgrade-from-v061-or-earlier) | A mandatory cleanup deletes all custom resources, and the settings are reset to the new release's defaults |
+| v0.7.0 or later | [Upgrade from v0.7.0 or later](#upgrade-from-v070-or-later) | Credentials, mappings, plans, templates, agents, migration history and changed settings are kept |
 
-### 1. Check for Updates
-Look for the **Upgrade Available** button at the bottom left of the vJailbreak navigation sidebar. Clicking this button will open the Upgrade vJailbreak modal.
+Both flows start the same way: when a newer version is available, the **Upgrade Available** button appears at the bottom left of the navigation sidebar. Click it to open the **Upgrade vJailbreak** dialog.
 
 ![Check for Updates](../../../../../public/images/upgrade_available.png)
 
-### 2. Pre-Upgrade Cleanup
-Before upgrading, vJailbreak requires a cleanup of existing resources to ensure a smooth transition. The pre-upgrade checklist includes:
+The button is disabled while migrations are in progress, with the tooltip "Migrations are in progress, can't upgrade".
+
+## Upgrade from v0.6.1 or earlier
+
+Use this flow to move an appliance running v0.6.1 or earlier to v0.7.0. If your appliance runs a release older than v0.6.1, upgrade it to v0.6.1 first, then to v0.7.0.
+
+This upgrade is run by the upgrade code of the version you are upgrading from, so it still removes the existing custom resources before upgrading.
+
+### Before you start
+
+- Finish or delete every migration. In v0.6.1 and earlier, the **Upgrade Available** button stays disabled until every migration is **Succeeded**, **Failed** or **ValidationFailed**. This includes finished **Data only (no VM creation)** migrations, which you must delete before you can upgrade.
+- Note your credentials, mappings, migration plans, templates and agents. The cleanup deletes them, and you re-create them after the upgrade.
+- Note any settings you changed in **Global Settings**. The upgrade replaces the settings with the new release's defaults.
+
+### 1. Run the pre-upgrade cleanup
+
+The pre-upgrade checklist includes:
 - Delete MigrationPlans
 - Delete RollingMigrationPlans
 - Scale down Agents
@@ -23,39 +40,89 @@ Before upgrading, vJailbreak requires a cleanup of existing resources to ensure 
 - Delete PCD credentials
 - Delete Custom Resources
 
-Click the **Cleanup** button to initiate this process. As of v0.5.0, a **Clean up before upgrade?** confirmation dialog opens first, because cleanup deletes all custom resources in the appliance and cannot be undone. Click **Yes, clean up** to continue. Wait for all items to show a green checkmark and the "Cleanup completed successfully" message to appear. If cleanup has already run, the button reads **Re-run Cleanup**.
+Click **Cleanup**. A **Clean up before upgrade?** confirmation dialog opens, because the cleanup deletes all custom resources in the appliance and cannot be undone. Click **Yes, clean up**. Wait for every item to show a green checkmark and the "Cleanup completed successfully" message. If the cleanup has already run, the button reads **Re-run Cleanup**.
 
 ![Pre-Upgrade Cleanup](../../../../../public/images/cleaning_up_resources.png)
 ![Cleanup completed successfully](../../../../../public/images/cleaned_up_sucessfully.png)
 
-### 3. Select Version
-Once the cleanup is successful, click the **Select a version...** dropdown and choose the target version you wish to upgrade to (e.g., `v0.4.1`).
+### 2. Select the version and upgrade
+
+Click the **Select a version...** dropdown and choose the target version. Then click **Upgrade**.
 
 ![Select Version](../../../../../public/images/upgrade_modal.png)
 
-### 4. Initiate Upgrade
-With the version selected, the **Upgrade** button will become enabled. Click it to start the upgrade process.
-
 ![Initiate Upgrade](../../../../../public/images/upgrade_in_progress.png)
 
-### 5. Wait for Completion
-You will see an "Upgrading" spinner and a warning: **Processing. Please do not close or refresh this page.** Wait for the process to complete.
+### 3. Wait for completion
+
+You see an "Upgrading" spinner and the warning **Processing. Please do not close or refresh this page.** When the upgrade completes, the dialog holds for 3 seconds and then refreshes the page.
 
 ![Wait for Completion](../../../../../public/images/upgrade_completed.png)
 
-Once the upgrade is marked as successfully completed, the UI will hold on the screen for 3 seconds before automatically refreshing.
-
-:::tip[Recommendation]
-For safety, it is highly advised to perform a **hard refresh** of your browser before using the UI immediately after an upgrade.
+:::caution
+Near the end of an upgrade from v0.6.1, the dialog may show "Failed to fetch upgrade progress". The upgrade keeps running. Wait a few minutes, refresh the page and log in again.
 :::
 
-:::caution[Important]
-Do not close or refresh your browser window while the upgrade is in progress, as this may interrupt the operation.
+### 4. After the upgrade to v0.7.0
+
+- **Log in again and set a new password.** If the UI still uses the default `admin` / `password`, v0.7.0 opens a **Set a new password** page at the next login. The new password must be at least 8 characters, must not contain `:` or line breaks, and must not be the default password or the username.
+- **Check Global Settings.** The settings were reset to the v0.7.0 defaults; re-apply any values you had changed.
+- **Re-create your resources.** Add your VMware and PCD credentials again, then your mappings, plans, templates and agents.
+- **SSH access is unchanged.** Key-based SSH setup runs only when an appliance is installed, so an appliance upgraded from v0.6.1 keeps its existing `ubuntu` password login, and the **SSH Access** tab in Global Settings has no key to download.
+
+## Upgrade from v0.7.0 or later
+
+From v0.7.0, upgrades keep your data. There is no cleanup step. The release you upgrade to runs its own upgrade, checks its container images before it changes anything, and rolls back automatically if the new version does not start.
+
+### What is kept
+
+- VMware and PCD credentials, network and storage mappings, migration plans, templates, agents and the migration history.
+- Settings you changed in **Global Settings**. A setting still at the old release's default takes the new release's default.
+
+Before upgrading, vJailbreak also exports every custom resource to `/var/lib/vjailbreak/backups/<backup-id>/` on the appliance. The newest 3 exports are kept.
+
+### Before you start
+
+Finish or cancel running work. The upgrade is refused while a migration, a RollingMigrationPlan, a ClusterMigration, an ESXIMigration or a v2v-helper pod is still running, with a message like:
+
+```
+upgrade blocked: finish or cancel these first: Migration vm-web01: CopyingBlocks
+```
+
+Finished **Data only (no VM creation)** migrations do not block the upgrade.
+
+If an item is stuck for good and will never finish, you can let the upgrade go ahead by annotating it:
+
+```bash
+kubectl -n migration-system annotate migration <name> vjailbreak.k8s.pf9.io/ignore-for-upgrade=true
+```
+
+A release can also require a stop-over. If your version is too old to upgrade straight to it, the upgrade is refused with "cannot upgrade straight to this release; upgrade to <version> first".
+
+### 1. Select the version and upgrade
+
+In the **Upgrade vJailbreak** dialog, click the **Select a version...** dropdown, choose the target version and click **Upgrade**.
+
+### 2. Wait for completion
+
+The dialog shows the progress and the warning **Processing. Please do not close or refresh this page.** When the upgrade completes, the dialog holds for 3 seconds and then refreshes the page.
+
+While the vAssessment component restarts, `https://<vjailbreak-ip>/vassessment/` shows a "vAssessment is starting" page that refreshes itself every 30 seconds.
+
+### If the upgrade fails
+
+The dialog shows where the upgrade stopped and why, and stays open until you click **Close**. For example:
+
+- `Upgrade failed at "<step>" and was rolled back to the previous version: <reason>`: the appliance is back on the version it was running. Fix the reason and upgrade again.
+- `Upgrade failed at "<step>" and the rollback also failed: <reason>. Download a debug bundle and contact support.`
+
+:::tip[Recommendation]
+After an upgrade, do a **hard refresh** of your browser before using the UI.
 :::
 
 ## Check for updates before the scheduled interval
 
-If you do not want to wait for the next scheduled check, you can manually trigger the `vjailbreak-version-checker` CronJob to detect if a newer version (e.g., v0.4.1) is available.
+If you do not want to wait for the next scheduled check, you can manually trigger the `vjailbreak-version-checker` CronJob to detect whether a newer version is available.
 
 Temporarily modify the schedule to trigger it. Example (run after 5 minutes):
 ```yaml
@@ -63,12 +130,12 @@ Temporarily modify the schedule to trigger it. Example (run after 5 minutes):
 schedule: "*/5 * * * *"
 ```
 
-After the CronJob runs, a new pod will be created. Check the pod logs to verify whether an upgrade is available:
+After the CronJob runs, a new pod is created. Check the pod logs to verify whether an upgrade is available:
 ```bash
 kubectl get pods -n migration-system
 kubectl logs <cronjob-pod-name> -n migration-system
 ```
 
-If v0.4.1 is available, the logs will indicate the upgrade availability.
+If a newer version is available, the logs indicate it.
 
 ![Trigger CronJob](../../../../../public/images/cronjob-logs-available.png)

@@ -158,6 +158,23 @@ When a credential is revalidated, vJailbreak performs two steps:
 - **On credential creation** — initial validation + resource fetch.
 - **Periodically** — the controller reconciles every 1 hour by default to keep resources in sync. The default time to requeue creds can be changed on the Global Settings page.
 - **Manually** — click the refresh button on the Credentials page to trigger an immediate revalidation.
+- **From the command line** — set the `vjailbreak.k8s.pf9.io/revalidate` annotation to a new value. See [Revalidate credentials with kubectl](#revalidate-credentials-with-kubectl).
+
+#### Revalidate credentials with kubectl
+
+To trigger revalidation without the UI, for example from a script, annotate the credential with a new value each time. The current time works well:
+
+```bash
+# PCD/OpenStack credentials
+kubectl -n migration-system annotate openstackcreds <name> --overwrite vjailbreak.k8s.pf9.io/revalidate="$(date +%s)"
+
+# VMware credentials
+kubectl -n migration-system annotate vmwarecreds <name> --overwrite vjailbreak.k8s.pf9.io/revalidate="$(date +%s)"
+```
+
+Revalidation runs only when the value changes, so setting the same value again does nothing.
+
+For PCD credentials, revalidation also resyncs the PCD resources. The sync is finished when `status.openstackValidationStatus` is `Succeeded` and the `pcd-sync-in-progress` annotation is gone. If the sync fails, the error is recorded in the `pcd-sync-last-error` annotation. A trigger sent while a sync is still in progress is skipped, so wait for the sync to finish and annotate again.
 
 
 #### Important: VMware IP Discovery and Credential Revalidation
@@ -170,5 +187,23 @@ VMware Tools and guest IP addresses can take some time to appear in vCenter afte
 - Only then click **Add Credential** or **Revalidate** in vJailbreak.
 
 Revalidating too early may result in missing IP information, which can prevent proper IP preservation on the destination and cause migration issues.
+
+#### VMs left out of discovery
+
+When vJailbreak scans vCenter, some VMs may be left out of the VM list or listed with missing details. The **VMware** credentials table then shows a chip next to the credential's status, for example **3 VM issues**. The chip is shown as a warning when at least one VM was skipped. Hover over it to see the time of the last scan and the affected VMs, grouped as follows:
+
+| Group | Meaning |
+| --- | --- |
+| **Skipped** | Not in the VM list. Fix the error, then revalidate. |
+| **Incomplete** | In the VM list, but some details are missing. |
+| **Left out** | Not in the VM list: not supported for migration, or still being created. |
+
+The tooltip lists the first 50 VMs, followed by "…and N more". Revalidating the credential refreshes the list immediately.
+
+The same information is available from the command line:
+
+- `kubectl -n migration-system get vmwarecreds` shows a **Skipped VMs** column. Add `-o wide` for the **Degraded VMs** and **Excluded VMs** columns.
+- The details of each VM are in the credential's `status.vmDiscovery` field.
+- vJailbreak records a `VMDiscoveryIssues` warning event on the credential, which you can see with `kubectl -n migration-system describe vmwarecreds <name>`.
 
 > **Note**: vJailbreak will show a warning for VMs where network interfaces are detected but IPs could not be discovered.
