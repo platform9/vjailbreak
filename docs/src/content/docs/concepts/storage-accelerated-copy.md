@@ -232,7 +232,7 @@ Hitachi and HPE ports can be changed with the **REST Port** field of the array c
 
 ### Understanding Auto-Discovery
 
-When you add PCD credentials to vJailbreak, the system automatically discovers all storage volume backends configured in your PCD environment. For each detected storage backend (NetApp, Pure Storage, Hitachi Vantara, etc.), vJailbreak creates a placeholder ArrayCreds entry with source "Auto-discovered" and credentials "Pending".
+When you add PCD credentials to vJailbreak, the system automatically discovers all storage volume backends configured in your PCD environment. For each detected storage backend (NetApp, Pure Storage, Hitachi Vantara, etc.), vJailbreak creates a placeholder ArrayCreds entry with status "Auto-discovered" and credentials marked as "Pending".
 
 #### How Auto-Discovery Works
 
@@ -242,20 +242,20 @@ When you add PCD credentials to vJailbreak, the system automatically discovers a
    - Volume Type (e.g., `netapp`, `vt-pure-iscsi`)
    - Backend Name (e.g., `netapp`, `pure-iscsi-1`)
    - Driver Type (e.g., `NetApp Data ONTAP`, `Pure Storage iSCSI`)
-   - Available cinder-volume hosts (offered in the **Cinder Host** list)
+   - Cinder Host string
 
 3. **Placeholder Creation**: For each discovered backend, vJailbreak automatically creates an ArrayCreds resource with:
    - **Name**: Derived from the volume type and backend name (e.g., `netapp-netapp`, `vt-pure-iscsi-pure-iscsi-1`)
    - **Vendor**: Automatically identified from the driver type
    - **Source**: Marked as "Auto-discovered"
    - **Credentials**: Status shows "Pending" (requires user input)
-   - **PCD Mapping**: Pre-populated with volume type and backend name; **Cinder Host** is left at **Auto (recommended)**
+   - **PCD Mapping**: Pre-populated with volume type, backend name, and Cinder host
 
-4. **User Completion**: Users then update these auto-discovered entries with the actual storage array credentials (management endpoint, username and password) to enable Storage Accelerated Copy.
+4. **User Completion**: Users then update these auto-discovered entries with the actual storage array credentials (hostname, username, password) to enable Storage Accelerated Copy.
 
 #### Storage Array Page
 
-The **Storage Array** page (**Credentials** → **Storage Array**) lists all auto-discovered storage backends in its **Storage Array Credentials** table:
+The **Credentials** → **Storage Array** page displays all auto-discovered storage backends:
 
 | Column | Description |
 |--------|-------------|
@@ -264,8 +264,10 @@ The **Storage Array** page (**Credentials** → **Storage Array**) lists all aut
 | **Volume Type** | Cinder volume type name |
 | **Backend Name** | Cinder backend name from configuration |
 | **Source** | "Auto-discovered" for automatically detected backends |
-| **Credentials** | Status of the array credentials: "Pending" until you provide them, "Succeeded" once they are validated (see [Checking ArrayCreds Status](#checking-arraycreds-status)) |
-| **Actions** | **Edit credentials** and **Delete** |
+| **Credentials** | "Pending" until user provides array credentials |
+| **Actions** | Edit (to add credentials) and Delete |
+
+![Storage Array Page](../../../assets/storagemanagementpage.png)
 
 #### Example: PCD with Multiple Storage Backends
 
@@ -283,9 +285,7 @@ Each backend can have multiple configurations (shown as "Volume Backend Configur
 - The `netapp` volume backend might have one configuration named `netapp`
 - The `vt-pure-iscsi` volume backend might have multiple configurations: `pure-iscsi-1`, `pure-iscsi-2`, etc.
 
-:::note
-For each volume type, you can configure multiple storage arrays. This is useful when you have multiple Pure Storage or NetApp arrays in your environment, each serving different datastores.
-:::
+**Important**: For each volume type, you can configure multiple storage arrays. This is useful when you have multiple Pure Storage or NetApp arrays in your environment, each serving different datastores.
 
 ```
 Storage Volume Backend Configuration (Example):
@@ -446,11 +446,11 @@ metadata:
 spec:
   migrationTemplate: migrationtemplate-app1
   diskPlacementOverridesPerVM:
-    app-server-01-1234:
+    app-server-01:
       "Hard disk 1": cinder_vol1
       "Hard disk 3": cinder_vol_2
   virtualMachines:
-    - - app-server-01-1234
+    - - app-server-01
 ```
 
 - List only the disks that need a FlexVol other than the default. Disks without an entry use the ArrayCreds default.
@@ -530,7 +530,7 @@ If not already done:
 
 ### Step 2: Configure Storage Array Credentials
 
-1. In the left sidebar, navigate to **Credentials** → **Storage Array**
+1. Navigate to **Credentials** → **Storage Array**
 2. You'll see auto-discovered entries for each PCD storage backend:
    - **Name**: Auto-generated (e.g., `netapp-netapp`, `vt-pure-iscsi-pure-iscsi-1`)
    - **Vendor**: Auto-identified from driver type
@@ -539,19 +539,18 @@ If not already done:
    - **Source**: "Auto-discovered"
    - **Credentials**: "Pending" (requires your input)
 
-3. Click the **Edit credentials** icon for a storage array entry
+3. Click the **Edit** icon for a storage array entry
 
-   ![Storage Array Credentials Edit](../../../assets/credsedit.png)
+![Storage Array Credentials Edit](../../../assets/credsedit.png)
 
-4. Fill in the fields in the **Edit Array Credentials** drawer:
-   - **Management Endpoint**: Storage array management IP address or hostname
+4. Fill in the storage array credentials:
+   - **Hostname/IP**: Storage array management IP address
    - **Username**: Array administrator username
    - **Password**: Array administrator password
-   - **Allow insecure connection**: Skips SSL/TLS certificate verification. Enable for testing environments (disable in production)
+   - **Skip SSL Verification**: Enable for testing environments (disable in production)
    - **NetApp only**: the **SVM** (required) and an optional **Default FlexVol**. If you leave the default empty, you choose a FlexVol for each disk in the migration form. See [NetApp ONTAP](#netapp-ontap)
    - **Hitachi Vantara only**: optional Pool ID and REST Port (see [Hitachi Vantara](#hitachi-vantara))
-   - **Cinder Host** (optional): the cinder-volume service used to import the migrated volumes. Leave it set to **Auto (recommended)** so that each migration picks a healthy one. If the host you select is unavailable, the migration falls back to Auto.
-5. Click **Update**
+5. Click **Save**
 6. The system will:
    - Validate the credentials
    - Connect to the storage array
@@ -569,7 +568,7 @@ If not already done:
 
 1. When creating a migration plan, select **Storage Accelerated Copy** as the storage copy method
 
-   ![Storage Accelerated Copy](../../../assets/trigger-mig.png)
+![Storage Accelerated Copy](../../../assets/trigger-mig.png)
 
 2. The UI will automatically map datastores to ArrayCreds if everything is configured correctly
 3. **NetApp only**: review the **Disk placement (NetApp)** table under the datastore mapping. Each disk shows the default FlexVol of its array. Choose a different FlexVol for any disk that should go elsewhere, and choose one for every disk that has no default. The migration cannot start until every NetApp disk has a FlexVol (see [Choosing a FlexVol per disk](#choosing-a-flexvol-per-disk))
@@ -577,7 +576,7 @@ If not already done:
 
 :::note
 **Auto-Discovery Benefits:**
-- No manual typing of volume types or backend names
+- No manual typing of volume types, backend names, or Cinder host strings
 - Automatic vendor identification from driver type
 - Pre-populated PCD mapping configuration
 - Automatic datastore-to-array mapping
@@ -622,7 +621,7 @@ When Storage Accelerated Copy is enabled, the migration follows this workflow:
 
 ## Migration Phases
 
-When using Storage Accelerated Copy, you'll see these migration phases. The XCOPY clone is reported under `CopyingBlocks`, the same copy phase that the other copy methods use:
+When using Storage Accelerated Copy, you'll see these additional migration phases:
 
 | Phase | Description |
 |-------|-------------|
@@ -632,7 +631,7 @@ When using Storage Accelerated Copy, you'll see these migration phases. The XCOP
 | `ImportingToCinder` | Importing volume to PCD Cinder |
 | `MappingVolume` | Mapping volume to ESXi host |
 | `RescanningStorage` | Rescanning ESXi storage adapters |
-| `CopyingBlocks` | XCOPY clone operation in progress |
+| `StorageAcceleratedCopyInProgress` | XCOPY clone operation in progress |
 
 ## Limitations
 
@@ -667,7 +666,7 @@ Error: failed to connect to storage array: authentication failed
 
 **Solutions:**
 1. Verify the array credentials in the UI:
-   - In the left sidebar, navigate to **Credentials** → **Storage Array**
+   - Navigate to **Credentials** → **Storage Array**
    - Check the array credentials are correct
    - Re-enter credentials if needed
 
@@ -727,7 +726,7 @@ Error: failed to manage existing volume: volume not found on backend
 2. Check Cinder backend configuration:
    - Verify Cinder services are running in PCD
    - Ensure volume backend name matches ArrayCreds configuration
-   - If a **Cinder Host** is pinned, check that its cinder-volume service is up, or set it back to **Auto (recommended)**
+   - Check that the Cinder host string is correct
 
 3. Ensure volume naming matches backend expectations:
    - **Pure Storage**: Volume name must match exactly
@@ -738,7 +737,7 @@ Error: failed to manage existing volume: volume not found on backend
 4. Review Cinder logs for detailed errors:
    - Check PCD Cinder volume service logs
    - Look for backend connection issues
-   - If a **Cinder Host** is pinned in the array credentials, verify that it matches a running cinder-volume service
+   - Verify the `cinderHost` field in ArrayCreds matches a running Cinder service
 
 #### NetApp: Disk Has No FlexVol
 
@@ -841,16 +840,16 @@ clone for disk <n> stopped at <percent>% after <duration> without reporting an e
 
 **Symptoms:**
 ```
-failed to create target volume vjb-<8-hex-id>-<vm-name>-<disk-name>: failed to create volume vjb-<8-hex-id>-<vm-name>-<disk-name>: Response code: 400, ResponeBody: [{"msg": "Name belongs to a volume that has been destroyed and is pending eradication.", ...}]
+failed to create target volume vjb-<id>-<vm-name>-<disk-name>: failed to create volume vjb-<id>-<vm-name>-<disk-name>: Response code: 400, ResponeBody: [{"msg": "Name belongs to a volume that has been destroyed and is pending eradication.", ...}]
 ```
 
 **Cause:**
 
-When a Storage Accelerated Copy migration fails, vJailbreak deletes the target volume it created on the array (named `vjb-<8-hex-id>-<vm-name>-<disk-name>`, where `<8-hex-id>` is derived from the VM's UUID). Many arrays do not remove a deleted volume immediately. They keep it in a trash or recovery queue for a retention period and continue to reserve its name. A retry creates a volume with the same name, so it fails until the deleted volume is purged. How long the volume is retained, and how to purge it, depend on the array.
+When a Storage Accelerated Copy migration fails, vJailbreak deletes the target volume it created on the array (named `vjb-<id>-<vm-name>-<disk-name>`, where `<id>` is derived from the VM's UUID). Many arrays do not remove a deleted volume immediately. They keep it in a trash or recovery queue for a retention period and continue to reserve its name. A retry creates a volume with the same name, so it fails until the deleted volume is purged. How long the volume is retained, and how to purge it, depend on the array.
 
 **Resolution:**
 
-1. Note the volume name from the error message (`vjb-<8-hex-id>-<vm-name>-<disk-name>`).
+1. Note the volume name from the error message (`vjb-<id>-<vm-name>-<disk-name>`).
 2. On the storage array, remove the leftover volume as described below.
 3. [Retry the migration](../../guides/how-to/retry_failed_migration/).
 
@@ -858,9 +857,9 @@ When a Storage Accelerated Copy migration fails, vJailbreak deletes the target v
 |-------|------------------------|----------------------------|
 | **Pure Storage FlashArray** | The volume is destroyed and moved to **Destroyed Volumes**. It stays there, with its name reserved, until the array's eradication delay expires (24 hours by default). | Eradicate the volume: in the Purity UI go to **Storage → Volumes → Destroyed Volumes** and eradicate it, or run `purevol eradicate <volume-name>`. Alternatively, wait for the eradication delay to expire. |
 | **NetApp ONTAP** | vJailbreak deletes the LUN. If the containing volume was also deleted, ONTAP keeps it in the volume recovery queue for its retention period. | Check for a leftover LUN with the same name and delete it. If a deleted volume is in the recovery queue, run `volume recovery-queue show`, then `volume recovery-queue purge -vserver <svm> -volume <volume-name>`. |
-| **Hitachi Vantara VSP** | The LDEV is deleted directly, with no recycle bin. A leftover LDEV is usually from an interrupted cleanup. | Look for an LDEV whose label starts with `vjb-<8-hex-id>-<vm-name>-<disk-name>`. Remove its host group path (LUN mapping), then delete the LDEV. |
+| **Hitachi Vantara VSP** | The LDEV is deleted directly, with no recycle bin. A leftover LDEV is usually from an interrupted cleanup. | Look for an LDEV whose label starts with `vjb-<id>-<vm-name>-<disk-name>`. Remove its host group path (LUN mapping), then delete the LDEV. |
 | **HPE 3PAR / Primera / Alletra 9000 / Alletra MP** | The VV is deleted directly. VV names are limited to 31 characters, so a longer name is shortened to `vjb-<first characters>-<hash>`. A leftover VV is usually from an interrupted cleanup. | Look for a VV whose name starts with `vjb-` and the VM name. Remove its VLUNs (exports), then delete the VV. |
-| **HPE Nimble / Alletra 5000 / 6000** | vJailbreak takes the volume offline, then deletes it. A leftover volume is usually from an interrupted cleanup. | Look for a volume named `vjb-<8-hex-id>-<vm-name>-<disk-name>`. Take it offline, then delete it. |
+| **HPE Nimble / Alletra 5000 / 6000** | vJailbreak takes the volume offline, then deletes it. A leftover volume is usually from an interrupted cleanup. | Look for a volume named `vjb-<id>-<vm-name>-<disk-name>`. Take it offline, then delete it. |
 
 :::caution
 Only remove volumes that belong to the failed migration, which you can identify by the `vjb-` prefix and the VM and disk name in the error. Do not remove a volume that is attached to a running VM. Retention periods and purge permissions depend on your array configuration, so check your array's documentation if the steps above do not apply.
@@ -874,9 +873,10 @@ For an error not listed above, see [Error to missing requirement](../storage-acc
 
 You can check the status of your storage array credentials in the UI:
 
-1. In the left sidebar, navigate to **Credentials** → **Storage Array**
-2. Check the **Credentials** column. It shows **Succeeded** once the array credentials are validated. Other values are **Pending** (no credentials yet), **Configured** (credentials saved, not yet validated), **Awaiting PCD credentials** and **Failed** (for NetApp, this includes a missing SVM, or an SVM or FlexVol that is not found on the array).
-3. If it shows **Failed**, check the credentials and update them with the **Edit credentials** icon.
+1. Navigate to **Credentials** → **Storage Array**
+2. Check the **Credentials** column - it should show "Valid" after successful configuration
+3. The system will display discovered datastores for each array
+4. Any validation errors will be shown in the status column
 
 ## Best Practices
 
