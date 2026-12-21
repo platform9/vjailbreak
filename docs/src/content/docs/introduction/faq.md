@@ -15,7 +15,7 @@ used immediately:
   datastore; supports cold and, as of v0.5.0, live (hot) migration. Live migration uses Changed
   Block Tracking (CBT) on the source VM
 - [Storage Accelerated Copy](../../concepts/storage-accelerated-copy/): requires a supported
-  storage array (Pure Storage, NetApp, or Hitachi Vantara); cold migration only
+  storage array (Pure Storage, NetApp, Hitachi Vantara, HPE 3PAR / Primera / Alletra, or HPE Nimble / Alletra 5000 / 6000); cold migration only
 
 ### Are IPs and MAC addresses persisted?
 Yes, if your OpenStack network has a valid subnet range that allows the IP to be allocated, vJailbreak will create a port with the same MAC address and IP address as the source VM.
