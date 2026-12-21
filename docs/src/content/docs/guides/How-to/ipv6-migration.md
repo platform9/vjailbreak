@@ -54,6 +54,8 @@ PCD subnets come in different IPv6 address modes, and the mode decides which add
 | **DHCPv6-stateful**, or no address mode (Default) | Any address in the subnet's range, like IPv4 |
 | **SLAAC** or **DHCPv6-stateless** | Only the address PCD derives from the port's MAC (EUI-64). PCD adds this address to every port on the subnet, and rejects any other address |
 
+A subnet counts as SLAAC or DHCPv6-stateless when either its IPv6 address mode or its IPv6 router advertisement (RA) mode is set to SLAAC or DHCPv6-stateless.
+
 So on a SLAAC or DHCPv6-stateless subnet, an IPv6 address can be kept only if it is the MAC-derived address of the same MAC, and **Preserve MAC** is on.
 
 :::note
