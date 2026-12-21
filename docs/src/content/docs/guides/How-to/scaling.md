@@ -88,7 +88,7 @@ If an agent stays in `VMCreated` and never becomes `Ready`, the guest most likel
 
 ## Logging into Agent VMs
 
-Agent VMs accept the same SSH key as the primary vJailbreak VM. See [SSH Access](../../../introduction/getting_started/#ssh-access).
+Agent VMs accept the same SSH key as the primary vJailbreak VM. See [SSH Access](../../../introduction/getting_started/#ssh-access-3-scenarios).
 - **Username**: `ubuntu`
 
 :::note
