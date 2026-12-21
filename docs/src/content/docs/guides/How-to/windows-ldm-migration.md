@@ -51,9 +51,10 @@ running on ESXi, as Administrator.
    Windows Server 2016 and later can use the current build.
 
    :::caution
-   **Windows Server 2012 and 2012 R2 must use `virtio-win-0.1.185.iso`**, in the
-   `virtio-win-0.1.185-1` folder. Later builds dropped support for these versions
-   and leave the guest without a usable storage driver.
+   **Windows Server 2012 and 2012 R2 must use `virtio-win-0.1.204.iso`**, in the
+   `virtio-win-0.1.204-1` folder. This is the same version vJailbreak uses for
+   these guests. Builds 0.1.185–0.1.196 can hang the guest at boot, and builds
+   0.1.217 and later ship 2012 drivers that Windows rejects.
    :::
 
 2. **Upload the ISO** to a datastore the ESXi host can reach.
@@ -65,7 +66,10 @@ running on ESXi, as Administrator.
 4. **Run the installer in the guest.** Open File Explorer, open the mounted CD
    drive, and run **`virtio-win-guest-tools.exe`**.
 
-5. **Click through the wizard**, accepting the defaults, and finish it.
+5. **Click through the wizard**, accepting the defaults, and finish it. On
+   Windows Server 2012 and 2012 R2, Windows asks whether to trust software from
+   Red Hat: choose **Install** (optionally tick **Always trust software from
+   "Red Hat, Inc."**).
 
 6. **Reboot the VM**, then disconnect the ISO.
 
