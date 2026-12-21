@@ -8,7 +8,7 @@ Before you start using vJailbreak, you need to provide credentials for both the 
 ## VMware vCenter Credentials
 VMware vCenter credentials are required to connect to the vCenter server and retrieve information about the virtual machines you want to migrate.
 
-The credentials should have enough permissions to retrieve information about the virtual machines you want to migrate, and if you are looking to use cluster conversion, the credentials should have enough permissions to retrieve information about the cluster, put hosts into maintenance mode, etc. (see [Cluster Conversion](../../guides/cluster-conversion/) for more details).
+The credentials should have enough permissions to retrieve information about the virtual machines you want to migrate, and if you are looking to use cluster conversion, the credentials should have enough permissions to retrieve information about the cluster, put hosts into maintenance mode, etc. (see [Cluster Conversion](../../guides/cluster-conversion/cluster-conversion/) for more details).
 
 The VMware credentials need the vCenter Server IP address or vCenter Server name, username, and password.
 The credentials also take the Datacenter name, and the VMs and hosts being worked on would be restricted to the Datacenter specified in the credentials.
@@ -174,7 +174,7 @@ kubectl -n migration-system annotate vmwarecreds <name> --overwrite vjailbreak.k
 
 Revalidation runs only when the value changes, so setting the same value again does nothing.
 
-For PCD credentials, revalidation also resyncs the PCD resources. The sync is finished when `status.openstackValidationStatus` is `Succeeded` and the `pcd-sync-in-progress` annotation is gone. If the sync fails, the error is recorded in the `pcd-sync-last-error` annotation. A trigger sent while a sync is still in progress is skipped, so wait for the sync to finish and annotate again.
+For PCD credentials, revalidation also resyncs the PCD resources. The sync runs in the background: while it runs, the credential carries the `pcd-sync-in-progress` annotation. If the sync fails, the error is recorded in the `pcd-sync-last-error` annotation. A trigger sent while a sync is still in progress is skipped, so wait for the sync to finish and annotate again.
 
 
 #### Important: VMware IP Discovery and Credential Revalidation

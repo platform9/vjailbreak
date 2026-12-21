@@ -179,7 +179,7 @@ This happens when Preserve IPv6 is on, Fallback to DHCP is off, and a VM has an 
 
 **What you get**
 
-- **OpenStack port:** PCD-assigned addresses in the **same address families as the source NIC**. A source with IPv4 and IPv6 gets both; a source with IPv4 only gets IPv4 only. With Preserve IPv6 off, the port never gets an IPv6 address from DHCP (except the MAC-derived address on SLAAC subnets).
+- **OpenStack port:** PCD-assigned addresses in the **same address families as the source NIC**. A source with IPv4 and IPv6 gets both; a source with IPv4 only gets IPv4 only. A NIC with no usable source address gets IPv4, plus IPv6 when Preserve IPv6 is on. With Preserve IPv6 off, the port never gets an IPv6 address from DHCP (except the MAC-derived address on SLAAC subnets).
 - vJailbreak requests one specific subnet per family. If that subnet has no free address, the next subnet of the same family is used. DHCPv6-stateful and Default subnets are preferred over SLAAC subnets.
 - **Inside the guest:** DHCP for IPv4; DHCPv6 or router advertisements for IPv6.
 
@@ -204,7 +204,7 @@ This happens when Preserve IPv6 is on, Fallback to DHCP is off, and a VM has an 
 
 - **OpenStack port:** no IPv6 address is requested. A DHCP port on a dual-stack network gets IPv4 only. On SLAAC or DHCPv6-stateless subnets, PCD still adds the MAC-derived IPv6 address.
 - A NIC that has only IPv6 addresses gets a port with no address when Preserve IP is on.
-- **Inside the guest:** vJailbreak writes no IPv6 configuration.
+- **Inside the guest:** vJailbreak writes no IPv6 configuration, and does not change the guest's IPv6 settings. On a SLAAC or DHCPv6-stateless subnet, where PCD still adds the MAC-derived address, a guest that uses temporary (privacy) addresses keeps using them, and PCD drops that traffic.
 
 ## H — The NIC has no usable address
 
@@ -222,7 +222,7 @@ This happens when Preserve IPv6 is on, Fallback to DHCP is off, and a VM has an 
 
 ## Inside the guest
 
-When a migrated VM ends up with IPv6, vJailbreak first makes every guest use MAC-derived interface identifiers and turns off temporary (privacy) addresses. PCD's port security only lets through traffic from the port's own addresses, so randomly generated identifiers would have all IPv6 traffic dropped. On Linux this is set through sysctl and NetworkManager; on Windows through `Set-NetIPv6Protocol`.
+With Preserve IPv6 on, when the source VM has IPv6 addresses, vJailbreak first makes the guest use MAC-derived interface identifiers and turns off temporary (privacy) addresses. PCD's port security only lets through traffic from the port's own addresses, so randomly generated identifiers would have all IPv6 traffic dropped. On Linux this is set through sysctl and NetworkManager; on Windows through `Set-NetIPv6Protocol`.
 
 **With Persist source network interfaces on**, the guest's own configuration is restored:
 

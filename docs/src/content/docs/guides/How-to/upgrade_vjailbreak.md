@@ -9,7 +9,7 @@ How an upgrade works depends on the version you upgrade **from**, because the up
 
 | Upgrading from | Flow | What happens to your data |
 | --- | --- | --- |
-| v0.6.1 or earlier (to v0.7.0) | [Upgrade from v0.6.1 or earlier](#upgrade-from-v061-or-earlier) | A mandatory cleanup deletes all custom resources, and the settings are reset to the new release's defaults |
+| v0.6.1 (to v0.7.0) | [Upgrade from v0.6.1](#upgrade-from-v061) | A mandatory cleanup deletes all custom resources, and the settings are reset to the new release's defaults |
 | v0.7.0 or later | [Upgrade from v0.7.0 or later](#upgrade-from-v070-or-later) | Credentials, mappings, plans, templates, agents, migration history and changed settings are kept |
 
 Both flows start the same way: when a newer version is available, the **Upgrade Available** button appears at the bottom left of the navigation sidebar. Click it to open the **Upgrade vJailbreak** dialog.
@@ -18,9 +18,9 @@ Both flows start the same way: when a newer version is available, the **Upgrade 
 
 The button is disabled while migrations are in progress, with the tooltip "Migrations are in progress, can't upgrade".
 
-## Upgrade from v0.6.1 or earlier
+## Upgrade from v0.6.1
 
-Use this flow to move an appliance running v0.6.1 or earlier to v0.7.0. If your appliance runs a release older than v0.6.1, upgrade it to v0.6.1 first, then to v0.7.0.
+The supported upgrade path to v0.7.0 is from v0.6.1. If your appliance runs an older release, upgrade it to v0.6.1 first, or install v0.7.0 fresh. An older release loses the same data in this upgrade as v0.6.1 does, so a fresh v0.7.0 install gives the same result.
 
 This upgrade is run by the upgrade code of the version you are upgrading from, so it still removes the existing custom resources before upgrading.
 
@@ -68,7 +68,7 @@ Near the end of an upgrade from v0.6.1, the dialog may show "Failed to fetch upg
 - **Log in again and set a new password.** If the UI still uses the default `admin` / `password`, v0.7.0 opens a **Set a new password** page at the next login. The new password must be at least 8 characters, must not contain `:` or line breaks, and must not be the default password or the username.
 - **Check Global Settings.** The settings were reset to the v0.7.0 defaults; re-apply any values you had changed.
 - **Re-create your resources.** Add your VMware and PCD credentials again, then your mappings, plans, templates and agents.
-- **SSH access is unchanged.** Key-based SSH setup runs only when an appliance is installed, so an appliance upgraded from v0.6.1 keeps its existing `ubuntu` password login, and the **SSH Access** tab in Global Settings has no key to download.
+- **SSH access is unchanged.** Key-based SSH setup runs only when an appliance is installed, so an appliance upgraded from v0.6.1 keeps its existing `ubuntu` password login, and the **SSH Access** tab in Global Settings shows "The SSH key is not available yet…" instead of a key to download.
 
 ## Upgrade from v0.7.0 or later
 
@@ -86,7 +86,7 @@ Before upgrading, vJailbreak also exports every custom resource to `/var/lib/vja
 Finish or cancel running work. The upgrade is refused while a migration, a RollingMigrationPlan, a ClusterMigration, an ESXIMigration or a v2v-helper pod is still running, with a message like:
 
 ```
-upgrade blocked: finish or cancel these first: Migration vm-web01: CopyingBlocks
+upgrade blocked: finish or cancel these first: Migration vm-web01: CopyingBlocks (one that is stuck for good can be annotated vjailbreak.k8s.pf9.io/ignore-for-upgrade=true to let the upgrade go ahead)
 ```
 
 Finished **Data only (no VM creation)** migrations do not block the upgrade.
@@ -97,7 +97,7 @@ If an item is stuck for good and will never finish, you can let the upgrade go a
 kubectl -n migration-system annotate migration <name> vjailbreak.k8s.pf9.io/ignore-for-upgrade=true
 ```
 
-A release can also require a stop-over. If your version is too old to upgrade straight to it, the upgrade is refused with "cannot upgrade straight to this release; upgrade to <version> first".
+A release can also require a stop-over. If your version is too old to upgrade straight to it, the upgrade is refused with "upgrade blocked: <installed-version> cannot upgrade straight to this release; upgrade to <version> first".
 
 ### 1. Select the version and upgrade
 

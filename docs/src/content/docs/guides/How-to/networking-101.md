@@ -60,7 +60,7 @@ Scenarios **C** and **I** share every setting except **Fallback to DHCP**, and S
 
 ## When Persist source network interfaces is unavailable
 
-The UI clears and greys out **Persist source network interfaces** in the following cases, and shows a message below the option that says which one applies.
+The UI disables **Persist source network interfaces** in the following cases. In the first four, it also clears the option and shows a message below it that says which case applies. With **Data only (no VM creation)**, the option is only greyed out.
 
 | Condition | How to enable the option |
 | --- | --- |
