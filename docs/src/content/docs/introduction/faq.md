@@ -126,6 +126,6 @@ See the [GPO Migration Guide](../../guides/how-to/gpo_migration/) for steps to t
 
 ### How do I migrate a VM with vTPM (Virtual Trusted Platform Module) enabled?
 
-VMs with vTPM and Virtualization-Based Security (VBS) enabled require special handling. You must temporarily disable vTPM on the source VM before migration, then re-enable it on the destination VM post-migration.
+VMs with vTPM and Virtualization-Based Security (VBS) enabled require special handling. Before migration, back up any BitLocker recovery keys and fully decrypt the guest disks, then disable VBS and remove the vTPM on the source VM. To attach a new vTPM to the destination VM, select a vJailbreak profile with the TPM image metadata (`hw_tpm_version`, `hw_tpm_model`) and a flavor with `hw:tpm_secret_security=deployment` during migration.
 
 See the [vTPM Migration Guide](../../guides/how-to/vtpm_migration/) for step-by-step instructions.

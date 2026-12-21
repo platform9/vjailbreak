@@ -56,6 +56,8 @@ For environments where both VMware and OpenStack share the same storage array (P
 Instead of copying data over the network (limited to ~1 Gbps per VMDK), Storage Accelerated Copy performs the copy directly on the storage array at array speeds, which can be considerably faster than normal copy.
 
 
+With NetApp ONTAP, you choose the FlexVol each disk is created in: a default FlexVol set on the array credentials, or a different FlexVol for each disk in the migration form. See [NetApp ONTAP](../storage-accelerated-copy/#netapp-ontap).
+
 See [Storage Accelerated Copy](../storage-accelerated-copy/) for detailed configuration and usage instructions.
 
 :::note
