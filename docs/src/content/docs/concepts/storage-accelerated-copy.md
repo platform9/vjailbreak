@@ -318,7 +318,7 @@ Only storage backends with supported vendors (Pure Storage, NetApp, Hitachi Vant
 
 ## NetApp ONTAP
 
-NetApp ONTAP arrays are supported for Storage Accelerated Copy. A Cinder backend that uses the NetApp Data ONTAP driver is auto-discovered and shown as **NetApp Storage** on the Storage Management page.
+NetApp ONTAP arrays are supported for Storage Accelerated Copy. A Cinder backend that uses the NetApp Data ONTAP driver is auto-discovered and shown as **NetApp Storage** on the **Storage Array** page.
 
 On NetApp, every migrated disk becomes a LUN, and each LUN is created in a **FlexVol** inside the backend's **SVM** (Storage Virtual Machine). You can set a default FlexVol for the whole array on its ArrayCreds, and change it for any disk when you create a migration. Every NetApp disk must have a FlexVol, either the default or one chosen for that disk, before the migration can start.
 
@@ -334,7 +334,7 @@ For each disk, the FlexVol is chosen in this order:
 | Order | Source | Where it is set |
 |-------|--------|-----------------|
 | 1 | FlexVol chosen for the disk | Migration form, **Disk placement (NetApp)** table |
-| 2 | Default FlexVol of the ArrayCreds | Storage Management, NetApp array credentials |
+| 2 | Default FlexVol of the ArrayCreds | **Credentials** → **Storage Array**, NetApp array credentials |
 | 3 | None: the migration is blocked | |
 
 vJailbreak never picks a FlexVol on its own.
@@ -347,7 +347,7 @@ If the FlexVol is not a valid pool, Cinder rejects the import before any data is
 
 ### NetApp-specific fields
 
-When you edit a NetApp entry on the Storage Management page, a **NetApp Target** section is shown:
+When you edit a NetApp entry on the **Storage Array** page, a **NetApp Target** section is shown:
 
 | Field | Required | Description |
 |-------|----------|-------------|
@@ -750,12 +750,12 @@ disk "Hard disk 2" has no NetApp FlexVol: choose one for it in the migration for
 
 **Resolution:** Do one of the following, then [retry the migration](../../guides/how-to/retry_failed_migration/):
 - In the retry form, choose a FlexVol for the disk in the **Disk placement (NetApp)** table.
-- Set a **Default FlexVol** on the array credentials in **Storage Management**.
+- Set a **Default FlexVol** on the array credentials in **Credentials** → **Storage Array**.
 - Add the disk to `spec.diskPlacementOverridesPerVM` of the `MigrationPlan` (see [Using the CLI or API](#using-the-cli-or-api)).
 
 #### NetApp Array Credentials Validation Failed
 
-**Symptoms:** The NetApp entry on the **Storage Management** page shows a failed validation, with one of these messages:
+**Symptoms:** The NetApp entry on the **Storage Array** page shows a failed validation, with one of these messages:
 ```
 NetApp ArrayCreds require spec.netAppConfig.svm to be set.
 SVM "<svm>" not found on the NetApp array
