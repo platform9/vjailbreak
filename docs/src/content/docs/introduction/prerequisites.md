@@ -142,6 +142,13 @@ Please refer to the following table for the required ports:
 | 902 | TCP | vJailbreak VM and agent nodes | VMware ESXi hosts | Disk transfer data copy via NFC protocol (see NFC limitations above) |
 | 22 | TCP | vJailbreak VM and agent nodes | Proxy VM | vJailbreak Accelerated Copy only: SSH control of the Proxy VM |
 | 10809–11808 (default) | TCP | vJailbreak VM and agent nodes | Proxy VM | vJailbreak Accelerated Copy only: `qemu-nbd` disk transfer (one port per disk copied in parallel). As of v0.6.0, the range is configurable; see [vJailbreak Settings](../../guides/how-to/vjailbreak_settings/) |
+| 22 | TCP | vJailbreak VM and agent nodes | ESXi hosts (management IP of `vmk0`) | Storage Accelerated Copy only: SSH to run `esxcli` and `vmkfstools` |
+| 443 | TCP | vJailbreak VM and agent nodes | Storage array management | Storage Accelerated Copy only: array API (Pure, NetApp cluster management LIF, Hitachi, HPE Primera / Alletra). Hitachi and HPE ports are configurable. |
+| 8080 | TCP | vJailbreak VM and agent nodes | Storage array management | Storage Accelerated Copy only: HPE 3PAR StoreServ WSAPI |
+| 5392 | TCP | vJailbreak VM and agent nodes | Storage array management | Storage Accelerated Copy only: HPE Nimble / Alletra 5000 / 6000 REST API |
+| 3260 or FC | TCP / FC | ESXi hosts | Storage array target ports | Storage Accelerated Copy only: iSCSI or Fibre Channel path to the **target** location on the array |
+
+Storage Accelerated Copy has further requirements on ESXi, the SAN fabric, the storage array and PCD Cinder. See [Storage Accelerated Copy Requirements](../../concepts/storage-accelerated-copy-requirements/).
 
 
 ## What network connectivity do I need for vJailbreak?
@@ -163,6 +170,7 @@ The following endpoints are accessed during first-time installation or when upgr
 
 - **Virtio ISO download source** (for Windows driver injection):
   - [https://fedorapeople.org/groups/virt/virtio-win/direct-downloads/archive-virtio/virtio-win-0.1.271-1/virtio-win-0.1.271.iso](https://fedorapeople.org/groups/virt/virtio-win/direct-downloads/archive-virtio/virtio-win-0.1.271-1/virtio-win-0.1.271.iso) (virtio-win 0.1.271, as of v0.6.0)
+  - [https://fedorapeople.org/groups/virt/virtio-win/direct-downloads/archive-virtio/virtio-win-0.1.204-1/virtio-win-0.1.204.iso](https://fedorapeople.org/groups/virt/virtio-win/direct-downloads/archive-virtio/virtio-win-0.1.204-1/virtio-win-0.1.204.iso) (virtio-win 0.1.204, for Windows Server 2012 / 2012 R2 guests)
 - **Cloud-init certificate endpoints**
 - **External tooling sources**:
   - [https://raw.githubusercontent.com/prometheus-operator/prometheus-operator/main/bundle.yaml](https://raw.githubusercontent.com/prometheus-operator/prometheus-operator/main/bundle.yaml)

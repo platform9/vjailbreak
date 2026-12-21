@@ -3,6 +3,19 @@ title: VMware Residual Artifacts
 description: Residual VMware artifacts
 ---
 
+:::note[Changes in v0.7.0]
+As of v0.7.0, the **Remove VMware Tools** option works differently:
+- vJailbreak no longer deletes driver files from the disk during conversion. On first boot, the VMware Tools uninstaller removes VMware Tools, then a cleanup script removes only an exact list of VMware Tools leftovers.
+- The cleanup skips any file or service that Windows still references, and any file whose publisher is not VMware.
+- Microsoft Hyper-V drivers (`vmgid.sys`, `vmgencounter.sys`, `vms3cap.sys`, `vmstorfl.sys`) are no longer deleted. Earlier versions deleted them, which could make VMs that previously ran on Hyper-V fail first boot with `INACCESSIBLE_BOOT_DEVICE`.
+
+The cleanup writes its log to `C:\VMware_Removal_Log.txt`.
+
+The offline VMware Tools cleanup of the boot disk fails the migration if it runs longer than 15 minutes. See [Offline VMware Tools cleanup timed out](../troubleshooting/#windows-migration-fails-offline-vmware-tools-cleanup-timed-out).
+
+The results below are from a v0.4.4 scan, before this change, and may differ on v0.7.0.
+:::
+
 In v0.4.4, the following artifacts remain on the Windows VMs after selecting the "Remove VMware Tools" option:
 
 
@@ -27,10 +40,8 @@ In v0.4.4, the following artifacts remain on the Windows VMs after selecting the
 | C:\Windows\System32\drivers\vm3dmp_loader.sys | Not Found | Not Found | Not Found | Not Found | Not Found | Not Found |
 | C:\Windows\System32\drivers\vm3dmp-debug.sys | Not Found | Not Found | Not Found | Not Found | Not Found | Not Found |
 | C:\Windows\System32\drivers\vm3dservice.sys | Not Found | Not Found | Not Found | Not Found | Not Found | Not Found |
-| C:\Windows\System32\drivers\vmgid.sys | Not Found | Not Found | Not Found | Not Found | Not Found | Not Found |
-| C:\Windows\System32\drivers\vmgencounter.sys | Not Found | Not Found | Not Found | Not Found | Not Found | Not Found |
-| C:\Windows\System32\drivers\vms3cap.sys | Not Found | Not Found | Not Found | Not Found | Not Found | Not Found |
-| C:\Windows\System32\drivers\vmstorfl.sys | Not Found | Not Found | Not Found | Not Found | Not Found | Not Found |
+
+`vmgid.sys`, `vmgencounter.sys`, `vms3cap.sys` and `vmstorfl.sys` are Microsoft Hyper-V drivers, not VMware Tools files, so they are not listed here. As of v0.7.0, vJailbreak does not delete them.
 
 ## 2. VMware Registry Keys
 

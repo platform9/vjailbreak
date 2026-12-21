@@ -9,6 +9,8 @@ This document details the mechanism for ensuring network interface persistence f
 
 Network persistence is only applied when the **"Persist source network interfaces"** option is enabled in the migration form. This option must be selected during migration configuration to ensure that network interface names are preserved on the destination VM.
 
+The UI disables this option when vJailbreak cannot preserve the VM's IP addresses: for example, when a selected VM is powered off or VMware Tools is not running on it, or when Preserve IP is off on an interface mapped to a Layer 3 network. For the full list and how to enable the option, see [When Persist source network interfaces is unavailable](../../guides/how-to/networking-101/#when-persist-source-network-interfaces-is-unavailable).
+
 ## Linux Network Persistence
 
 The Linux network persistence mechanism operates on the first boot post-migration to restore network configuration to its pre-migration state.

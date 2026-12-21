@@ -16,6 +16,10 @@ These two can differ. A preserved IP address on the port does not always mean th
 For the underlying mechanism behind interface-name persistence and per-OS guest behavior, see [Network Persistence](../../../concepts/network-persistence/).
 :::
 
+:::note
+This page describes IPv4. For IPv6 addresses and the **Preserve IPv6** setting, see [IPv6 Migration](../ipv6-migration/).
+:::
+
 ## Advanced options for migration
 
 | Setting | What it controls |
@@ -24,7 +28,7 @@ For the underlying mechanism behind interface-name persistence and per-OS guest 
 | **IP address box** | Leave as-is (discovered IP), type one IPv4 address, or leave empty. |
 | **Preserve MAC** | Carry the source MAC, or let OpenStack generate a new one. |
 | **Fallback to DHCP** | On = accept an OpenStack-assigned address rather than fail. Off = stop the migration on conflict or mismatch. |
-| **Persist source network interfaces** | Restore the original interface names inside the guest. Only available when Preserve IP is on. |
+| **Persist source network interfaces** | Restore the original interface names inside the guest. The UI disables it when the VM's IP addresses cannot be preserved; see [When Persist source network interfaces is unavailable](#when-persist-source-network-interfaces-is-unavailable). |
 
 ## Table of scenarios
 
@@ -46,12 +50,32 @@ Find the situation that matches yours, read across the row for the settings to a
 **Reading the table**
 
 - **Either** / **Your choice** — the setting does not change the outcome the scenario describes.
-- **Unavailable** — the UI disables **Persist source network interfaces** whenever Preserve IP is off.
+- **Unavailable** — the UI disables **Persist source network interfaces** for this scenario. See [When Persist source network interfaces is unavailable](#when-persist-source-network-interfaces-is-unavailable).
 - **Greyed out** — the UI disables the setting for this scenario; you cannot change it.
 - **Leave as-is** — do not edit the box; it already shows the discovered IP.
 
 :::caution
 Scenarios **C** and **I** share every setting except **Fallback to DHCP**, and Scenarios **A**, **E**, and **J** share every setting except **Fallback to DHCP** and **Persist source network interfaces**. Those single differences change the result substantially, so confirm them against the detailed block before you migrate.
+:::
+
+## When Persist source network interfaces is unavailable
+
+The UI disables **Persist source network interfaces** in the following cases. In the first four, it also clears the option and shows a message below it that says which case applies. With **Data only (no VM creation)**, the option is only greyed out.
+
+| Condition | How to enable the option |
+| --- | --- |
+| A selected VM is powered off, or VMware Tools is not running on it. Its IP addresses cannot be discovered, so Preserve IP is always off. | Power on the VM and start VMware Tools so vJailbreak can discover its IP addresses. |
+| Preserve IP is off for an interface mapped to a Layer 3 network (a network with subnets). Interfaces mapped to Layer 2 networks do not count. | Turn Preserve IP back on in **Assign IP**. |
+| A preserved IP address does not lie within the subnet of its destination network, and **Fallback to DHCP** is off. | Map the interface to a network with a matching subnet, or turn on **Fallback to DHCP**. Fallback to DHCP is not available when you use Layer 2 networks. |
+| A selected VM has interfaces mapped to both Layer 2 and Layer 3 networks. | Map all of the VM's interfaces to the same kind of network. |
+| **Data only (no VM creation)** is selected. | Not applicable: no VM is created. |
+
+### Subnet mismatch with Fallback to DHCP on
+
+When a preserved IP address does not lie within the subnet of its destination network but **Fallback to DHCP** is on, **Persist source network interfaces** stays available. Interfaces whose IP address lies within the subnet of their destination network keep their source configuration. The other interfaces are set to get a DHCP address instead.
+
+:::caution
+Check the interfaces that were set to DHCP after the migration. On Linux guests whose netplan matches interfaces by MAC address, with **Preserve MAC** on, the source configuration may still apply.
 :::
 
 ---
@@ -167,7 +191,7 @@ This is the most common cause of failed migrations.
 :::caution
 **Preserve IP on** with **Fallback to DHCP off** is the failure case — the port cannot be created and the migration stops, but only if the source NIC actually had an address. A NIC with no discovered IP is fine.
 
-**Preserve IP on** with **Fallback to DHCP on** is tolerable: you still land on a DHCP address and keep the MAC without editing each NIC. Turning Preserve IP off is clearer.
+**Preserve IP on** with **Fallback to DHCP on** is tolerable: you still land on a DHCP address and keep the MAC without editing each NIC. In this combination, **Persist source network interfaces** stays available; see [Subnet mismatch with Fallback to DHCP on](#subnet-mismatch-with-fallback-to-dhcp-on). Turning Preserve IP off is clearer.
 :::
 
 ## E — Prefer the same IP, but accept DHCP rather than fail
@@ -212,7 +236,7 @@ As with Scenario A, the guest outcome above assumes **Persist source network int
 | IP address box | Ignored |
 | Preserve MAC | Works normally — keep it on if you need the MAC |
 | Fallback to DHCP | Greyed out |
-| Persist source network interfaces | Your choice |
+| Persist source network interfaces | Your choice. Preserve IP being off does not block it here. It is unavailable if the same VM also has interfaces mapped to a Layer 3 network |
 
 **What you get**
 
@@ -256,7 +280,7 @@ Interface names inside the guest may change, because names are recovered by matc
 
 **Use this when**
 
-- The VM is not running, so VMware Tools reported no addresses.
+- The VM is not running, or VMware Tools is not running on it, so VMware Tools reported no addresses.
 
 **Settings**
 
@@ -266,7 +290,7 @@ Interface names inside the guest may change, because names are recovered by matc
 | IP address box | Type the address you want, or leave empty for DHCP |
 | Preserve MAC | Available, and usually worth keeping on |
 | Fallback to DHCP | On if you left the address box empty |
-| Persist source network interfaces | Unavailable |
+| Persist source network interfaces | Unavailable — no IP addresses were discovered to preserve |
 
 **What you get**
 

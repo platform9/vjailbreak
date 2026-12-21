@@ -58,13 +58,19 @@ Migration of VMs with 32-bit operating systems is not supported.
 | Rocky 9 | linux/amd64 | Yes | Yes |
 | Rocky 10 | linux/amd64 | Yes | Yes |
 | SUSE Linux Enterprise 12 | linux/amd64 | No | No |
-| SUSE Linux Enterprise 15 | linux/amd64 | Yes | Yes |
+| SUSE Linux Enterprise 15 <sup>[2]</sup> | linux/amd64 | Yes | Yes |
 | Ubuntu Linux 14 | linux/amd64 | Yes | Yes |
 | Ubuntu Linux 15 | linux/amd64 | Yes | Yes |
 | Ubuntu Linux 16 | linux/amd64 | Yes | Yes |
 | Ubuntu Linux 17 | linux/amd64 | Yes | Yes |
+| Ubuntu Linux 18.04 <sup>[1]</sup> | linux/amd64 | Yes | Yes <sup>[1]</sup> |
+| Ubuntu Linux 20.04 | linux/amd64 | Yes | Yes |
 | Ubuntu Linux 22.04 | linux/amd64 | Yes | Yes |
 | Ubuntu Linux 24.04 | linux/amd64 | Yes | Yes |
 | VMware Photon OS | linux/amd64 | No | No |
+
+[1] Network (IP and MAC) preservation is not expected to work (manual network setup may be needed after migration).
+
+[2] Except SUSE Linux Enterprise High Performance Computing (SLE HPC) 15 and later, which virt-v2v does not recognize, so the conversion fails after the disk copy. SLE HPC 12 converts as SLES.
 
 

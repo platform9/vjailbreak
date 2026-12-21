@@ -15,7 +15,7 @@ used immediately:
   datastore; supports cold and, as of v0.5.0, live (hot) migration. Live migration uses Changed
   Block Tracking (CBT) on the source VM
 - [Storage Accelerated Copy](../../concepts/storage-accelerated-copy/): requires a supported
-  storage array (Pure Storage, NetApp, or Hitachi Vantara); cold migration only
+  storage array (Pure Storage, NetApp, Hitachi Vantara, HPE 3PAR / Primera / Alletra, or HPE Nimble / Alletra 5000 / 6000); cold migration only
 
 ## Are IPs and MAC addresses persisted?
 Yes, if your OpenStack network has a valid subnet range that allows the IP to be allocated, vJailbreak will create a port with the same MAC address and IP address as the source VM.
@@ -34,7 +34,7 @@ We internally use virt-v2v, so all operating systems supported for conversion by
 No, vJailbreak will remove them for you, with the help of virt-v2v. The process that virt-v2v uses along with alternative approaches can be found [here](https://libguestfs.org/virt-v2v.1.html#converting-a-windows-guest).
 
 ## Do I need to perform any manual steps to install drivers for Linux and Windows VMs?
-No, vJailbreak installs them for you. Windows Server 2012 and 2012 R2 guests automatically use the bundled virtio-win 0.1.185 ISO. To use a different driver version, see [Inject VirtIO Windows Driver](../../guides/how-to/virtio_doc/).
+No, vJailbreak will install them for you. For Windows, vJailbreak selects the VirtIO driver version automatically: Windows Server 2012 and 2012 R2 guests use the bundled [virtio-win 0.1.204](https://fedorapeople.org/groups/virt/virtio-win/direct-downloads/archive-virtio/virtio-win-0.1.204-1/virtio-win-0.1.204.iso), and other Windows versions use virtio-win 0.1.271. To use a different virtio-win version, replace the bundled ISO; see [VirtIO drivers](../../guides/how-to/virtio_doc/).
 
 ## Why does the conversion step take time?
 The delay is typically not because a single script is slow. The overall conversion process includes OS-level changes that take time, such as installing VirtIO drivers, removing old hypervisor drivers, and (for Windows guests) performing registry changes.
@@ -124,6 +124,6 @@ See the [GPO Migration Guide](../../guides/how-to/gpo_migration/) for steps to t
 
 ## How do I migrate a VM with vTPM (Virtual Trusted Platform Module) enabled?
 
-VMs with vTPM and Virtualization-Based Security (VBS) enabled require special handling. You must temporarily disable vTPM on the source VM before migration, then re-enable it on the destination VM post-migration.
+VMs with vTPM and Virtualization-Based Security (VBS) enabled require special handling. Before migration, back up any BitLocker recovery keys and fully decrypt the guest disks, then disable VBS and remove the vTPM on the source VM. To attach a new vTPM to the destination VM, select a vJailbreak profile with the TPM image metadata (`hw_tpm_version`, `hw_tpm_model`) and a flavor with `hw:tpm_secret_security=deployment` during migration.
 
 See the [vTPM Migration Guide](../../guides/how-to/vtpm_migration/) for step-by-step instructions.

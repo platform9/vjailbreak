@@ -56,6 +56,13 @@ export default defineConfig({
 					],
 				},
 				{
+					label: 'vAssessment',
+					badge: { text: 'Beta', variant: 'danger' },
+					items: [
+						{ label: 'Assess Before You Migrate', slug: 'vassessment/vassessment' },
+					],
+				},
+				{
 					label: 'Concepts',
 					items: [
 						{ label: 'User Credential Management', slug: 'concepts/user-management' },
@@ -65,6 +72,7 @@ export default defineConfig({
 						{ label: 'Migration Options', slug: 'concepts/migration-options' },
 						{ label: 'Cluster Conversion', slug: 'concepts/cluster-conversion' },
 						{ label: 'Storage Accelerated Copy', slug: 'concepts/storage-accelerated-copy' },
+						{ label: 'Storage Accelerated Copy Requirements', slug: 'concepts/storage-accelerated-copy-requirements' },
 						{ label: 'vJailbreak Accelerated Copy', slug: 'concepts/vjailbreak-accelerated-copy' },
 					],
 				},
