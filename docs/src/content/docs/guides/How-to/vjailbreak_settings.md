@@ -56,7 +56,7 @@ The vjailbreak-settings ConfigMap supports the following settings:
 | `VOLUME_AVAILABLE_WAIT_RETRY_LIMIT` | Number of retries to wait for volume to become available | `15` | Any positive integer |
 | `HOT_ADD_PORT_RANGE_START` | As of v0.6.0, the first TCP port (inclusive) that `qemu-nbd` may use on the vJailbreak Proxy VM. Also set in the UI as **Proxy VM Port Range** on the **Advanced** tab of **Global Settings** | `10809` | 1024–65535 |
 | `HOT_ADD_PORT_RANGE_END` | As of v0.6.0, the last TCP port (inclusive) that `qemu-nbd` may use on the vJailbreak Proxy VM. The range must span at least 100 ports | `11808` | 1024–65535, not lower than the start port |
-| `HTTP_TIMEOUT_SECONDS` | Timeout in seconds for HTTP requests made by vJailbreak. Also set in the UI as **HTTP Timeout (seconds)** on the **Intervals** tab of **Global Settings**. As of v0.7.0, also applies to migration pods (v2v-helper) and storage array clients. See the note below the table | `30` | Any positive integer |
+| `HTTP_TIMEOUT_SECONDS` | Timeout in seconds for HTTP requests made by vJailbreak. Also set in the UI as **HTTP Timeout (seconds)** on the **Intervals** tab of **Global Settings**. As of v0.7.0, also applies to migration pods (v2v-helper), including the storage array clients they use. See the note below the table | `30` | Any positive integer |
 | `V2V_HELPER_POD_CPU_REQUEST` | CPU request for v2v-helper migration pods | `1000m` | Kubernetes CPU quantity (e.g., `500m`, `2000m`) |
 | `V2V_HELPER_POD_CPU_LIMIT` | CPU limit for v2v-helper migration pods | `2000m` | Kubernetes CPU quantity |
 | `V2V_HELPER_POD_MEMORY_REQUEST` | Memory request for v2v-helper migration pods | `1Gi` | Kubernetes memory quantity (e.g., `512Mi`, `2Gi`) |
@@ -66,10 +66,12 @@ The vjailbreak-settings ConfigMap supports the following settings:
 | `V2V_HELPER_POD_EPHEMERAL_STORAGE_LIMIT` | Ephemeral storage limit for v2v-helper migration pods | `3Gi` | Kubernetes storage quantity |
 
 :::note
-As of v0.7.0, `HTTP_TIMEOUT_SECONDS` also applies to migration pods (v2v-helper) and storage array clients:
+As of v0.7.0, `HTTP_TIMEOUT_SECONDS` also applies to migration pods (v2v-helper), including the storage array clients they use. For storage array calls made during a migration:
 - Hitachi Vantara, HPE 3PAR and HPE Nimble always use at least 60 seconds. A higher value raises their timeout; a lower one has no effect.
 - NetApp follows the setting.
 - Pure Storage is not affected.
+
+Storage array credential validation is not affected. It always uses the default timeout (30 seconds, or 60 seconds for Hitachi Vantara and HPE).
 
 The value is read when a migration pod is created. Migrations already running keep the old timeout; new or retried migrations use the new one.
 :::
