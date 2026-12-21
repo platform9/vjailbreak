@@ -6,7 +6,7 @@ description: How vJailbreak migrates guest IPv6 addresses with Preserve IPv6, wh
 vJailbreak can carry a VM's IPv6 addresses to PCD in the same way it carries IPv4 addresses. This page covers what to expect for IPv6. For IPv4, and for the settings both families share, see [One-Stop Migration Networking](../networking-101/).
 
 :::caution[Beta]
-**Preserve IPv6** is a beta feature. It is off by default.
+**Preserve IPv6** is a beta feature. It is off by default. IPv6 on L2 (non-routed) networks is not supported in the latest release.
 :::
 
 ## How IPv6 migration works
@@ -263,4 +263,4 @@ On a subnet with no IPv6 address mode (Default), PCD sends no router advertiseme
 - **No IPv6 customization:** you cannot assign a new IPv6 address. Only the VM's own addresses are kept, or PCD assigns one.
 - **SLAAC and DHCPv6-stateless subnets** hold only the MAC-derived address, and PCD adds it to every port, even when Preserve IPv6 is off.
 - **Cluster Conversion** follows the global Preserve IPv6 setting, and does not block Start when an IPv6 address cannot be kept on a SLAAC subnet.
-- **L2-only networks:** no fixed addresses are assigned, as for IPv4.
+- **L2 (non-routed) networks:** IPv6 on L2 networks is not supported in the latest release.
