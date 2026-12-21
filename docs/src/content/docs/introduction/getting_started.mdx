@@ -106,7 +106,7 @@ In environments where IP addresses are assigned manually after VM deployment (L2
 When the vJailbreak VM starts in an L2-only network, the installation script detects that no IP address is available and enters a waiting state. You will see the following behavior in the console:
 
 1. The VM boots and initializes basic services
-2. The script sets a default password for the `ubuntu` user
+2. The `ubuntu` user stays locked unless a password was set through cloud-init (see [SSH Access](#ssh-access))
 3. The script installs the time settings (NTP/timezone) apply script
 4. K3s master setup begins but pauses waiting for network availability
 5. The console displays repeated messages indicating it is waiting for network configuration
@@ -117,8 +117,6 @@ When the vJailbreak VM starts in an L2-only network, the installation script det
 [2026-03-17 10:07:59] MASTER_IP:
 [2026-03-17 10:07:59] K3S_TOKEN:
 [2026-03-17 10:07:59] INSTALL_K3S_EXEC: server --secrets-encryption
-[2026-03-17 10:07:59] Setting default password for ubuntu user...
-[2026-03-17 10:07:59] Default password set for ubuntu user. User will need to change it on first login
 [2026-03-17 10:07:59] Installing vJailbreak time settings apply script (NTP/timezone)...
 [2026-03-17 10:07:59] Time settings apply script installed.
 [2026-03-17 10:07:59] Setting up K3s Master...
@@ -226,7 +224,7 @@ The installation performs the following steps automatically:
 Once installation completes (typically 2-5 minutes after network configuration), you can access vJailbreak:
 
 - **UI Access:** `http://<assigned-ip>/`
-- **SSH Access:** `ssh ubuntu@<assigned-ip>` (default password: `password`)
+- **SSH Access:** See [SSH Access](#ssh-access)
 
 #### Troubleshooting L2-Only Network Setup
 
@@ -252,7 +250,7 @@ ip route | grep default
 
 Cloud-init can be used during VM creation to automate initial configuration. Provide a cloud-init script when creating the VM through the PCD dashboard (**Configuration > User data**) or the CLI.
 
-**Note:** If you do not set a password for the `ubuntu` user using cloud-init, the default password for the `ubuntu` user will be set to "password". After the first login, you will be prompted to change the password. If the password is set using cloud-init, you will not be prompted to change the password at first login.
+**Note:** There is no default password. Set a password for the `ubuntu` user using cloud-init if you want to log in with a password; otherwise use [key-based SSH access](#ssh-access).
 
 #### Networks with DHCP
 
@@ -336,6 +334,32 @@ runcmd:
 
 
 
+### SSH Access
+
+**Password set through cloud-init**
+- The `ubuntu` user uses the password you set, and SSH password login is enabled.
+- Key-based SSH access is also available.
+
+**No password set through cloud-init**
+- No default password is set and the `ubuntu` user stays locked.
+- SSH password login is disabled. Use key-based SSH access.
+
+**Key-based SSH access**
+
+After installation completes, key-based SSH access is set up for the `ubuntu` user.
+
+1. In the vJailbreak UI, open **Global Settings** > **SSH Access**.
+2. Click **Download private key**. If the key is not available yet, wait a few minutes and click **Retry**.
+3. Connect to the vJailbreak VM:
+   ```bash
+   chmod 600 vjailbreak-appliance-ssh.pem
+   ssh -i vjailbreak-appliance-ssh.pem ubuntu@<vjailbreak-vm-ip>
+   ```
+
+**Agent nodes**
+
+Agent nodes accept the same key. SSH password login on an agent is disabled unless a password was set through cloud-init.
+
 ### Copy VDDK Libraries (Standard Copy Only)
 
 VDDK is required only if you plan to use the **Standard** storage copy method. If you are using
@@ -384,18 +408,13 @@ Proper DNS resolution for your VMware and OpenStack URLs is required for vJailbr
 ### Initial Access Steps
  
  - **SSH Access**
-   - Username: ubuntu
-   - Password: password
-   - Note: After you SSH, you will be prompted to change the password.
-   - Example:
-     ```bash
-     ssh ubuntu@<vjailbreak-vm-ip>
-     ```
+   - See [SSH Access](#ssh-access)
  
  - **UI Access**
    - URL: `http://<vjailbreak-vm-ip>/`
    - Username: admin
    - Password: password
+   - Note: On first login you are prompted to set a new password (minimum 8 characters), then sign in again with it.
  
 ### Launch vJailbreak
 - Connect to the vJailbreak UI using the IP address assigned during VM creation.
