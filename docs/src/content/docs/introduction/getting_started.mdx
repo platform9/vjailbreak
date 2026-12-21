@@ -358,7 +358,7 @@ After installation completes, key-based SSH access is set up for the `ubuntu` us
 
 **Agent nodes**
 
-Agent nodes accept the same key. SSH password login on an agent is disabled unless a password was set through cloud-init.
+Agent nodes accept the same key. The cloud-init password set on the primary vJailbreak VM is not applied to agent nodes and cannot be used to log in to them. SSH password login on agents is disabled; use the key.
 
 ### Copy VDDK Libraries (Standard Copy Only)
 
@@ -414,7 +414,7 @@ Proper DNS resolution for your VMware and OpenStack URLs is required for vJailbr
    - URL: `http://<vjailbreak-vm-ip>/`
    - Username: admin
    - Password: password
-   - Note: On first login you are prompted to set a new password (minimum 8 characters), then sign in again with it.
+   - Note: Signing in with the default password opens a **Set a new password** page. The new password must be at least 8 characters, must not contain `:` or line breaks, and must not be the default password or the username. Sign in again with the new password. Upgraded appliances still using the default password see this page at their next login.
  
 ### Launch vJailbreak
 - Connect to the vJailbreak UI using the IP address assigned during VM creation.
