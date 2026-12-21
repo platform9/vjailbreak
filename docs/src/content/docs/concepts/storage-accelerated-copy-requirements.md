@@ -189,7 +189,8 @@ ESXi reports Nimble volumes as `eui.` devices, not `naa.` devices. Look for `eui
 
 | Requirement | Why | Failure or effect |
 |---|---|---|
-| The VM's disks are on **VMFS** datastores backed by a mapped array, with a **single extent** | The copy clones from VMFS to a LUN, and the datastore is matched to the array by its first extent | The datastore is not eligible, or the copy is slow |
+| The VM's disks are on **VMFS** datastores backed by a mapped array | The copy clones from VMFS to a LUN on the same array | The datastore is not eligible |
+| If a datastore has **several extents**, all of them are on the same array | When array credentials discover datastores, a datastore is matched to an array by its first extent only | The datastore is listed only under the array of its first extent; slow (software) copy for the data on the other arrays |
 | **Every datastore** of the VM is mapped to array credentials. One VM can span several arrays. | Each disk is copied within its own array | `VM ... uses datastore(s) ... with no ArrayCreds mapping; storage-accelerated copy needs every datastore mapped` |
 | Each datastore is mapped to the array credentials of the **array that actually backs it**. Watch for two array credentials that claim the same datastore, for example two SVMs of one NetApp cluster. | A wrong mapping makes the copy cross arrays, which is not offloaded | Slow (software) copy, with no warning |
 | Datastore names are unique across the vCenters and datacenters in use | Datastores are mapped by name | The wrong array credentials are used |
@@ -267,7 +268,7 @@ Do this once per ESXi cluster and per target location (array, NetApp target SVM 
 
 **Source VMs**
 
-- [ ] Disks are on single-extent VMFS datastores, and every datastore is mapped to the right array credentials.
+- [ ] Disks are on VMFS datastores whose extents are all on one array, and every datastore is mapped to the right array credentials.
 - [ ] Snapshots are removed or consolidated.
 - [ ] A downtime window is planned for the copy.
 

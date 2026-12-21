@@ -253,21 +253,21 @@ When you add PCD credentials to vJailbreak, the system automatically discovers a
 
 4. **User Completion**: Users then update these auto-discovered entries with the actual storage array credentials (hostname, username, password) to enable Storage Accelerated Copy.
 
-#### Storage Management Page
+#### Storage Array Page
 
-The Storage Management page displays all auto-discovered storage backends:
+The **Credentials** → **Storage Array** page displays all auto-discovered storage backends:
 
 | Column | Description |
 |--------|-------------|
 | **Name** | Auto-generated name based on volume type and backend |
-| **Vendor** | Storage array vendor (NetApp Storage, Pure Storage, Hitachi Vantara, N/A) |
+| **Vendor** | Storage array vendor (NetApp Storage, Pure Storage, Hitachi Vantara, HPE 3PAR / Primera / Alletra 9000 / Alletra MP, HPE Nimble / Alletra 5000 / 6000, N/A) |
 | **Volume Type** | Cinder volume type name |
 | **Backend Name** | Cinder backend name from configuration |
 | **Source** | "Auto-discovered" for automatically detected backends |
 | **Credentials** | "Pending" until user provides array credentials |
 | **Actions** | Edit (to add credentials) and Delete |
 
-![Storage Management Page](../../../assets/storagemanagementpage.png)
+![Storage Array Page](../../../assets/storagemanagementpage.png)
 
 #### Example: PCD with Multiple Storage Backends
 
@@ -318,7 +318,7 @@ Only storage backends with supported vendors (Pure Storage, NetApp, Hitachi Vant
 
 ## Hitachi Vantara
 
-Hitachi Vantara VSP arrays are supported for Storage Accelerated Copy, and the workflow is the same as for the other vendors. A Cinder backend backed by a Hitachi driver is auto-discovered and shown as **Hitachi Vantara** on the Storage Management page.
+Hitachi Vantara VSP arrays are supported for Storage Accelerated Copy, and the workflow is the same as for the other vendors. A Cinder backend backed by a Hitachi driver is auto-discovered and shown as **Hitachi Vantara** on the **Storage Array** page.
 
 ### Hitachi-specific fields
 
@@ -514,7 +514,7 @@ Error: failed to connect to storage array: authentication failed
 ```
 
 **Solutions:**
-1. Verify credentials in the Storage Management UI:
+1. Verify the array credentials in the UI:
    - Navigate to **Credentials** → **Storage Array**
    - Check the array credentials are correct
    - Re-enter credentials if needed
