@@ -71,6 +71,6 @@ Migration of VMs with 32-bit operating systems is not supported.
 
 [1] Network (IP and MAC) preservation is not expected to work (manual network setup may be needed after migration).
 
-[2] Except SUSE Linux Enterprise High Performance Computing (SLE HPC) 15 and later, which virt-v2v does not recognise, so the conversion fails after the disk copy. SLE HPC 12 converts as SLES.
+[2] Except SUSE Linux Enterprise High Performance Computing (SLE HPC) 15 and later, which virt-v2v does not recognize, so the conversion fails after the disk copy. SLE HPC 12 converts as SLES.
 
 

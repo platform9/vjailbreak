@@ -271,7 +271,7 @@ with one of these notes:
 | VM settings name an older OS | Tools and VM settings disagree; Tools is used | Optional: update the VM settings to match |
 | No OS reported or configured | Neither value exists | Set the guest OS in VM settings, or power on with Tools |
 
-SUSE Linux Enterprise High Performance Computing (SLE HPC) shares its vSphere guest OS type with SLES, so vAssessment reads the edition from what VMware Tools reports (check **SRC-198**). SLE HPC 15 and later is marked **Incompatible**: virt-v2v does not recognise it, so vJailbreak cannot convert it. SLE HPC 12 is read as SLES and converts. A SLES 15 VM for which VMware Tools reports no release is not evaluated by this check.
+SUSE Linux Enterprise High Performance Computing (SLE HPC) shares its vSphere guest OS type with SLES, so vAssessment reads the edition from what VMware Tools reports (check **SRC-198**). SLE HPC 15 and later is marked **Incompatible**: virt-v2v does not recognize it, so vJailbreak cannot convert it. SLE HPC 12 is read as SLES and converts. A SLES 15 VM for which VMware Tools reports no release is not evaluated by this check.
 
 ## Copy-method plan
 

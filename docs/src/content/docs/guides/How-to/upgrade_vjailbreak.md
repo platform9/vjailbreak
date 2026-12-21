@@ -65,10 +65,10 @@ Near the end of an upgrade from v0.6.1, the dialog may show "Failed to fetch upg
 
 ### 4. After the upgrade to v0.7.0
 
-- **Log in again and set a new password.** If the UI still uses the default `admin` / `password`, v0.7.0 opens a **Set a new password** page at the next login. The new password must be at least 8 characters, must not contain `:` or line breaks, and must not be the default password or the username.
+- **Log in again and set a new password.** If you log in with a user that still has the default password `password`, such as `admin`, v0.7.0 opens a **Set a new password** page. The new password must be at least 8 characters, must not contain `:` or line breaks, and must not be the default password or the username.
 - **Check Global Settings.** The settings were reset to the v0.7.0 defaults; re-apply any values you had changed.
 - **Re-create your resources.** Add your VMware and PCD credentials again, then your mappings, plans, templates and agents.
-- **SSH access is unchanged.** Key-based SSH setup runs only when an appliance is installed, so an appliance upgraded from v0.6.1 keeps its existing `ubuntu` password login, and the **SSH Access** tab in Global Settings shows "The SSH key is not available yet…" instead of a key to download.
+- **SSH access is unchanged.** An appliance upgraded from v0.6.1 keeps its existing `ubuntu` password login. Key-based SSH is set up only on a fresh v0.7.0 install, so on an upgraded appliance the **SSH Access** tab in Global Settings shows "The SSH key is not available yet. The appliance is still finishing setup; please wait a few minutes and retry." Waiting does not help here: no key is created on an upgraded appliance.
 
 ## Upgrade from v0.7.0 or later
 
@@ -79,25 +79,27 @@ From v0.7.0, upgrades keep your data. There is no cleanup step. The release you 
 - VMware and PCD credentials, network and storage mappings, migration plans, templates, agents and the migration history.
 - Settings you changed in **Global Settings**. A setting still at the old release's default takes the new release's default.
 
-Before upgrading, vJailbreak also exports every custom resource to `/var/lib/vjailbreak/backups/<backup-id>/` on the appliance. The newest 3 exports are kept.
+Before upgrading, vJailbreak also saves a copy of all its resources to `/var/lib/vjailbreak/backups/<backup-id>/` on the appliance, keeping the newest 3 copies. The copy contains no passwords or other credentials.
 
 ### Before you start
 
-Finish or cancel running work. The upgrade is refused while a migration, a RollingMigrationPlan, a ClusterMigration, an ESXIMigration or a v2v-helper pod is still running, with a message like:
+Finish, cancel or delete every migration and cluster conversion that has not finished. This includes migrations that have not started yet, migrations waiting for cutover, and paused cluster conversions. Finished **Data only (no VM creation)** migrations do not block the upgrade.
+
+While a migration is unfinished, the **Upgrade Available** button stays disabled with the tooltip "Migrations are in progress, can't upgrade". If a migration is stuck and will never finish, delete it.
+
+If a cluster conversion is unfinished, the upgrade is refused with a message like:
 
 ```
-upgrade blocked: finish or cancel these first: Migration vm-web01: CopyingBlocks (one that is stuck for good can be annotated vjailbreak.k8s.pf9.io/ignore-for-upgrade=true to let the upgrade go ahead)
+upgrade blocked: finish or cancel these first: ClusterMigration cluster-a: Paused (one that is stuck for good can be annotated vjailbreak.k8s.pf9.io/ignore-for-upgrade=true to let the upgrade go ahead)
 ```
 
-Finished **Data only (no VM creation)** migrations do not block the upgrade.
-
-If an item is stuck for good and will never finish, you can let the upgrade go ahead by annotating it:
+If a cluster conversion is stuck and will never finish, you can let the upgrade go ahead by annotating it, as the message says:
 
 ```bash
-kubectl -n migration-system annotate migration <name> vjailbreak.k8s.pf9.io/ignore-for-upgrade=true
+kubectl -n migration-system annotate clustermigration <name> vjailbreak.k8s.pf9.io/ignore-for-upgrade=true
 ```
 
-A release can also require a stop-over. If your version is too old to upgrade straight to it, the upgrade is refused with "upgrade blocked: <installed-version> cannot upgrade straight to this release; upgrade to <version> first".
+A release can also require a stop-over. If your version is too old to upgrade straight to it, the upgrade stops before changing anything, with "Upgrade failed at \"Pre-upgrade checks failed\": upgrade blocked: <installed-version> cannot upgrade straight to this release; upgrade to <version> first". Upgrade to the named version first.
 
 ### 1. Select the version and upgrade
 
@@ -105,14 +107,17 @@ In the **Upgrade vJailbreak** dialog, click the **Select a version...** dropdown
 
 ### 2. Wait for completion
 
-The dialog shows the progress and the warning **Processing. Please do not close or refresh this page.** When the upgrade completes, the dialog holds for 3 seconds and then refreshes the page.
+The dialog shows the progress and the warning **Processing. Please do not close or refresh this page.** When the upgrade completes, the dialog holds for 3 seconds and then opens the **Migrations** page.
+
+While the appliance's services restart, the dialog may show "Lost contact with the upgrade while services restart. Still trying; the upgrade keeps running, and refreshing this page is safe." Wait; the dialog reconnects by itself.
 
 While the vAssessment component restarts, `https://<vjailbreak-ip>/vassessment/` shows a "vAssessment is starting" page that refreshes itself every 30 seconds.
 
 ### If the upgrade fails
 
-The dialog shows where the upgrade stopped and why, and stays open until you click **Close**. For example:
+The dialog shows where the upgrade stopped and why, and stays open until you click **Close**. While a failed upgrade is being undone, it shows "Upgrade failed: <reason>. Rolling back to the previous version...". The final message is one of these:
 
+- `Upgrade failed at "<step>": <reason>`: the upgrade stopped before changing anything, so there was nothing to roll back. Fix the reason and upgrade again.
 - `Upgrade failed at "<step>" and was rolled back to the previous version: <reason>`: the appliance is back on the version it was running. Fix the reason and upgrade again.
 - `Upgrade failed at "<step>" and the rollback also failed: <reason>. Download a debug bundle and contact support.`
 

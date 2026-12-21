@@ -131,7 +131,7 @@ Other IPv6 addresses on the same NIC, such as privacy addresses, are not migrate
 
 - You want to know why **Start** or **Retry** is disabled.
 
-This happens when Preserve IPv6 is on, Fallback to DHCP is off, and a VM has an IPv6 address inside a SLAAC or DHCPv6-stateless subnet that is not the MAC-derived address the subnet allows (a static address, a privacy address, or any address with Preserve MAC off).
+This happens when Preserve IPv6 is on, Fallback to DHCP is off, and a VM has an IPv6 address inside a SLAAC or DHCPv6-stateless subnet that is not the MAC-derived address the subnet allows (a static address, a privacy address, or any address with Preserve MAC off), and the NIC does not also have its MAC-derived address in that subnet. If it does, [Scenario B](#b--slaac-subnet-the-vm-uses-its-mac-derived-address) applies instead.
 
 **What you see**
 
@@ -204,7 +204,7 @@ This happens when Preserve IPv6 is on, Fallback to DHCP is off, and a VM has an 
 
 - **OpenStack port:** no IPv6 address is requested. A DHCP port on a dual-stack network gets IPv4 only. On SLAAC or DHCPv6-stateless subnets, PCD still adds the MAC-derived IPv6 address.
 - A NIC that has only IPv6 addresses gets a port with no address when Preserve IP is on.
-- **Inside the guest:** vJailbreak writes no IPv6 configuration, and does not change the guest's IPv6 settings. On a SLAAC or DHCPv6-stateless subnet, where PCD still adds the MAC-derived address, a guest that uses temporary (privacy) addresses keeps using them, and PCD drops that traffic.
+- **Inside the guest:** vJailbreak writes no IPv6 addresses. On RHEL 7 and later with **Persist source network interfaces** off, the guest's network connections are switched to automatic IPv6, as described in [Inside the guest](#inside-the-guest). On a SLAAC or DHCPv6-stateless subnet, where PCD still adds the MAC-derived address, a guest that uses temporary (privacy) addresses keeps using them, and PCD drops that traffic.
 
 ## H — The NIC has no usable address
 
@@ -222,13 +222,13 @@ This happens when Preserve IPv6 is on, Fallback to DHCP is off, and a VM has an 
 
 ## Inside the guest
 
-With Preserve IPv6 on, when the source VM has IPv6 addresses, vJailbreak first makes the guest use MAC-derived interface identifiers and turns off temporary (privacy) addresses. PCD's port security only lets through traffic from the port's own addresses, so randomly generated identifiers would have all IPv6 traffic dropped. On Linux this is set through sysctl and NetworkManager; on Windows through `Set-NetIPv6Protocol`.
+With Preserve IPv6 on, when the migrated VM gets IPv6 addresses, vJailbreak first makes the guest use MAC-derived interface identifiers and turns off temporary (privacy) addresses. PCD's port security only lets through traffic from the port's own addresses, so randomly generated identifiers would have all IPv6 traffic dropped. On Linux this is set through sysctl and NetworkManager; on Windows through `Set-NetIPv6Protocol`.
 
 **With Persist source network interfaces on**, the guest's own configuration is restored:
 
 | Source address | Linux | Windows |
 | --- | --- | --- |
-| Static IPv6 | Configured statically, with its gateway and DNS | Restored statically, with its gateway and DNS |
+| Static IPv6 | Configured statically, with its gateway | Restored statically, with its gateway and DNS |
 | Other preserved IPv6 (DHCPv6, SLAAC on a non-automatic subnet) | Configured statically | Left to router advertisements and DHCPv6 |
 | On a SLAAC/DHCPv6-stateless subnet, or PCD-assigned | Left to router advertisements and DHCPv6 | Left to router advertisements and DHCPv6 |
 
@@ -248,7 +248,7 @@ On a subnet with no IPv6 address mode (Default), PCD sends no router advertiseme
 ## Checking the result
 
 - **Subnet warning in the migration form:** when an IPv6 address cannot be kept, the form shows "N IPv6 address(es) cannot be kept on destination network …" with the reason. With Fallback to DHCP on, the migration gets a PCD-assigned IPv6 address instead; without it, it fails.
-- **Details page:** the **Preserve IPv6** row shows whether IPv6 was preserved.
+- **Details page:** the **Preserve IPv6** row shows **Enabled** when IPv6 was preserved, and **N/A** otherwise.
 - **Per-NIC results:** with Preserve IPv6 on, each NIC's IPv6 outcome (preserved, replaced by a PCD address, or not migrated) is recorded in the migration's `status.networkNotices` (up to 50 entries). The UI does not show them yet; read them with:
 
   ```bash

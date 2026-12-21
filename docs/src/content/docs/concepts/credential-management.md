@@ -204,6 +204,6 @@ The same information is available from the command line:
 
 - `kubectl -n migration-system get vmwarecreds` shows a **Skipped VMs** column. Add `-o wide` for the **Degraded VMs** and **Excluded VMs** columns.
 - The details of each VM are in the credential's `status.vmDiscovery` field.
-- vJailbreak records a `VMDiscoveryIssues` warning event on the credential, which you can see with `kubectl -n migration-system describe vmwarecreds <name>`.
+- When VMs are skipped or incomplete, vJailbreak records a `VMDiscoveryIssues` warning event on the credential, which you can see with `kubectl -n migration-system describe vmwarecreds <name>`.
 
 > **Note**: vJailbreak will show a warning for VMs where network interfaces are detected but IPs could not be discovered.
