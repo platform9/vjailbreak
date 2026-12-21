@@ -194,6 +194,9 @@ spec:
     adminInitiatedCutOver: true/false
     performHealthChecks: true/false
     healthCheckPort: string
+  diskPlacementOverridesPerVM:
+    winserver2k12:
+      "Hard disk 2": netapp_flexvol_2
   virtualMachines:
     - - winserver2k12
       - winserver2k16
@@ -214,6 +217,7 @@ spec:
   - `adminInitiatedCutOver`: Set to true if you wish to manually trigger the cutover process. Default: `false`
   - `performHealthChecks`: Set to false if you want to disable Ping and HTTP GET health check. Failing these checks does not clean up the targeted VM. Default: `false`
   - `healthCheckPort`: Port to run the HTTP GET health check against. Default: "443"
+- `diskPlacementOverridesPerVM`: Optional. Applies only to Storage Accelerated Copy with NetApp ONTAP. Maps a VM name, as listed in `virtualMachines`, to a map from the vSphere disk label (for example `Hard disk 2`) to the NetApp FlexVol that disk's LUN is created in. Disks without an entry use the default FlexVol of their ArrayCreds (`spec.netAppConfig.flexVol`). A NetApp disk with neither fails the migration. Entries for disks on other arrays are ignored. See [NetApp ONTAP](../../concepts/storage-accelerated-copy/#netapp-ontap).
 - `virtualMachines`: Specify names of VMs to migrate. In this example the batch of VMs `winserver2k12` and `winserver2k16` migrate in parallel. `winserver2k19` and `winserver2k22` will wait for the first 2 to complete successfully, and then start in parallel. You can use this notation to specify whether VMs should migrate sequentially or in parallel within a plan.
 
 ## VjailbreakNode
