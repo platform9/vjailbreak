@@ -76,7 +76,7 @@ export OS_PROJECT_DOMAIN_NAME=Default
 export OS_PROJECT_NAME=service
 export OS_INTERFACE=public
 export OS_INSECURE=false
-````
+```
 
 ---
 
@@ -132,8 +132,8 @@ export OS_AUTH_TYPE=token
 
 Revalidation re-runs the same flow that runs on credential creation. It is triggered automatically by the controller and can also be initiated manually from the UI.
 
-![img1](../../../../public/images/revalidate_openstack_cred.png)
-![img1](../../../../public/images/revalidate_vmware_cred.png)
+![Revalidate PCD credentials](../../../../public/images/revalidate_openstack_cred.png)
+![Revalidate VMware credentials](../../../../public/images/revalidate_vmware_cred.png)
 
 #### What Revalidation Does
 
@@ -206,4 +206,6 @@ The same information is available from the command line:
 - The details of each VM are in the credential's `status.vmDiscovery` field.
 - When VMs are skipped or incomplete, vJailbreak records a `VMDiscoveryIssues` warning event on the credential, which you can see with `kubectl -n migration-system describe vmwarecreds <name>`.
 
-> **Note**: vJailbreak will show a warning for VMs where network interfaces are detected but IPs could not be discovered.
+:::note
+vJailbreak will show a warning for VMs where network interfaces are detected but IPs could not be discovered.
+:::

@@ -5,7 +5,9 @@ description: High-performance VM migration using a Proxy VM for direct disk atta
 
 vJailbreak Accelerated Copy is an advanced data copy method that attaches source VM disks directly to a dedicated Proxy VM and streams the data over NBD (Network Block Device) to the destination. Instead of copying data over the NFC protocol from ESXi, this method leverages vCenter's disk-attach capability to transfer data at near-disk speeds without requiring shared storage arrays.
 
-> **Underlying feature:** vJailbreak Accelerated Copy is powered by VMware's **hot-add** disk transport mechanism to attach source disks to the Proxy VM.
+:::note[Underlying feature]
+vJailbreak Accelerated Copy is powered by VMware's **hot-add** disk transport mechanism to attach source disks to the Proxy VM.
+:::
 
 :::note[Hot and cold migration both supported]
 As of v0.5.0, vJailbreak Accelerated Copy supports both Data Copy Method options — see
@@ -297,7 +299,7 @@ When vJailbreak Accelerated Copy is selected, the migration follows this workflo
 │                                                                 │
 │  2. Provision Destination Resources (standard workflow)         │
 │     ├── Create Cinder volumes in PCD                            │
-│     └── Attach destination disks to vJailbreak VM              │
+│     └── Attach destination disks to vJailbreak VM               │
 │                                                                 │
 │  3. Power Off Source VM, then Take Snapshot                     │
 │                                                                 │
