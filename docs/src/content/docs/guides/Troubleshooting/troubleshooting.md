@@ -17,6 +17,7 @@ All of the following Kubernetes commands will need to be run from the vJailbreak
 - [virt-v2v-in-place fails on RHEL 7: missing GRUB compatibility symlink](#virt-v2v-in-place-fails-on-rhel-7-missing-grub-compatibility-symlink)
 - [Proxy VM disk attach fails when several migrations start together](#proxy-vm-disk-attach-fails-when-several-migrations-start-together)
 - [vJailbreak Accelerated Copy fails: could not identify block device](#vjailbreak-accelerated-copy-fails-could-not-identify-block-device)
+- [Windows migration fails: offline VMware Tools cleanup timed out](#windows-migration-fails-offline-vmware-tools-cleanup-timed-out)
 
 vJailbreak is deployed on Kubernetes running on Ubuntu 22.04.5, and distributed as a QCOW2 image. The Kubernetes namespace `migration-system` contains the vJailbreak UI and migration controller pods. Each VM migration will spawn a migration object. The status field contains a high-level view of the progress of the migration of the VM. For more details about the migration, check the logs of the pod specified in the Migration object.
 
@@ -315,3 +316,23 @@ As of v0.5.0, migrations that share a Proxy VM attach their disks one at a time,
   - SSH into the Proxy VM and run `lsblk` to confirm the attached disks are visible to the guest.
   - Check vCenter events on the Proxy VM for disk attach errors if the disk never appears.
   - See also: [Known Limitations](../../../reference/known-limitations/#proxy-vm-must-use-a-pvscsi-controller) and [Configure the SCSI Controller Type on the Proxy VM](../../../concepts/vjailbreak-accelerated-copy/#configure-the-scsi-controller-type-on-the-proxy-vm).
+
+---
+
+## Windows migration fails: offline VMware Tools cleanup timed out
+
+- **Symptom**
+
+  As of v0.7.0, a Windows migration with **Remove VMware Tools** selected can fail during disk conversion with an error containing:
+
+  ```text
+  failed to convert disks: boot disk may be partly modified; retry with "Remove VMware Tools" unchecked: offline VMware Tools cleanup timed out after 15m0s
+  ```
+
+- **Cause**
+
+  The offline VMware Tools cleanup of the Windows boot disk did not finish within 15 minutes, so vJailbreak stopped it. The boot disk may be partly modified. Any other error from this cleanup is only logged as a warning and does not fail the migration.
+
+- **Resolution**
+
+  Retry the migration with **Remove VMware Tools** unchecked.
