@@ -11,6 +11,8 @@ As of v0.7.0, the **Remove VMware Tools** option works differently:
 
 The cleanup writes its log to `C:\VMware_Removal_Log.txt`.
 
+The offline VMware Tools cleanup of the boot disk fails the migration if it runs longer than 15 minutes. See [Offline VMware Tools cleanup timed out](../troubleshooting/#windows-migration-fails-offline-vmware-tools-cleanup-timed-out).
+
 The results below are from a v0.4.4 scan, before this change, and may differ on v0.7.0.
 :::
 
