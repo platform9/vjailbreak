@@ -37,9 +37,26 @@ hand a report to the people who own those VMs.
   </Card>
 </CardGrid>
 
+## Two ways to use vAssessment
+
+| | Built into vJailbreak | Standalone appliance (OVA) |
+|---|---|---|
+| **Available** | vJailbreak v0.7.0 and later | Any time, without vJailbreak |
+| **How to open it** | Click **vAssessment** in the vJailbreak sidebar. It opens `https://<vjailbreak-ip>/vassessment/` in a new tab | Browse to the appliance you deployed |
+| **Login** | Uses your vJailbreak login; it has no login of its own | No login; access is limited by **Allowed networks** |
+| **Set-up** | None. It is always on and has no setting | Download and deploy the OVA, as described below |
+
+Both run the same vAssessment with the same checks, reports and exports. Each keeps its own sources and scans: add your vCenter on the **Sources** page of the one you use.
+
+### Use vAssessment inside vJailbreak
+
+From v0.7.0, vAssessment runs on the vJailbreak appliance in its own pod. The **vAssessment** item in the sidebar, below **Monitoring**, carries a **Beta** tag. An appliance upgraded from v0.6.1 gets vAssessment after the upgrade completes. While it restarts, for example during an upgrade, the page shows "vAssessment is starting" and refreshes itself every 30 seconds.
+
+Use the standalone appliance instead when you want to assess an estate before vJailbreak is installed.
+
 ## Download
 
-vAssessment ships as a VMware appliance (**OVA**). Deploy it into the vSphere environment you want
+The standalone vAssessment ships as a VMware appliance (**OVA**). Deploy it into the vSphere environment you want
 to assess.
 
 | File | Link |
@@ -254,6 +271,8 @@ with one of these notes:
 | VM settings name an older OS | Tools and VM settings disagree; Tools is used | Optional: update the VM settings to match |
 | No OS reported or configured | Neither value exists | Set the guest OS in VM settings, or power on with Tools |
 
+SUSE Linux Enterprise High Performance Computing (SLE HPC) shares its vSphere guest OS type with SLES, so vAssessment reads the edition from what VMware Tools reports (check **SRC-198**). SLE HPC 15 and later is marked **Incompatible**: virt-v2v does not recognize it, so vJailbreak cannot convert it. SLE HPC 12 is read as SLES and converts. A SLES 15 VM for which VMware Tools reports no release is not evaluated by this check.
+
 ## Copy-method plan
 
 For every VM, vAssessment suggests the vJailbreak copy method that fits, based on the check results:
@@ -328,8 +347,8 @@ report a problem.
 
 - **Beta**: checks, wording and export columns may change between releases.
 - The appliance deploys on vSphere **8.0 Update 2 or later** only.
-- The appliance's own address is **IPv4 only**.
-- The web UI has **no login**; access control is by network (Allowed networks).
+- The standalone appliance's own address is **IPv4 only**.
+- The standalone appliance's web UI has **no login**; access control is by network (Allowed networks). Inside vJailbreak, vAssessment is behind the vJailbreak login.
 - Level 3 (guest script) checks are not available yet.
 
 <LinkCard

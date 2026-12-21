@@ -108,6 +108,10 @@ To configure a post-migration firstboot script:
 
 8. When the migrated VM boots for the first time, the prepared scripts execute automatically but need multiple reboots to complete.
 
+:::note
+As of v0.7.0, when **Remove VMware Tools** is selected, the built-in VMware Tools cleanup no longer restarts the VM while firstboot scripts are running. In earlier versions, that restart could stop user firstboot scripts before they finished.
+:::
+
 :::caution[Not available for LDM system volumes]
 As step 5 shows, firstboot scripts are prepared **during conversion**. Windows VMs
 whose system volume is on a dynamic disk (LDM) skip conversion, so the Post
@@ -178,6 +182,7 @@ Primary troubleshooting locations:
 | `C:\firstboot\Firstboot-Scheduler_init.log`| Scheduler initialization logs        |
 | `C:\firstboot\Firstboot-Scheduler.state`  | Scheduler execution state            |
 | `C:\firstboot\scripts.json`               | Script metadata                      |
+| `C:\VMware_Removal_Log.txt`               | VMware Tools cleanup log (when **Remove VMware Tools** is selected) |
 
 You may also check the guestfs log:
 
