@@ -350,7 +350,8 @@ After installation completes, key-based SSH access is set up for the `ubuntu` us
 
 1. In the vJailbreak UI, open **Global Settings** > **SSH Access**.
 2. Click **Download private key**. If the key is not available yet, wait a few minutes and click **Retry**.
-3. Connect to the vJailbreak VM:
+3. Connect to the vJailbreak VM: Perform below steps from your workstation, where private SSH key is downloaded.
+
    ```bash
    chmod 600 vjailbreak-appliance-ssh.pem
    ssh -i vjailbreak-appliance-ssh.pem ubuntu@<vjailbreak-vm-ip>
