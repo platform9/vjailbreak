@@ -34,11 +34,6 @@ When a Windows VM migration is initiated:
 
 The migration logic checks for `/home/ubuntu/virtio-win/virtio-win.iso` on the source node. For Windows Server 2012 and 2012 R2 guests, it uses `/home/ubuntu/virtio-win/virtio-win-server12.iso` instead.
 
-:::note[Windows Server 2012 and 2012 R2]
-- vJailbreak pins Server 2012 / 2012 R2 guests to virtio-win **0.1.204**. Builds 0.1.185–0.1.196 contain a `vioscsi` bug that can deadlock the guest at boot, and builds 0.1.217 and later ship 2012 drivers that Windows rejects.
-- The 2012 drivers are signed only by Red Hat. Before the guest's first boot, vJailbreak adds the Red Hat publisher certificate to the guest's Trusted Publishers store, so the drivers install on first boot without network access or a trust prompt.
-:::
-
 - **If found:**
   - The ISO is used for injecting **VirtIO drivers** into the migrated disk.
   - The ISO is **automatically propagated** to all agent nodes if needed.
@@ -46,6 +41,11 @@ The migration logic checks for `/home/ubuntu/virtio-win/virtio-win.iso` on the s
   - vJailbreak attempts to **download** the ISO from a known upstream source (e.g., [fedorapeople.org](https://fedorapeople.org/groups/virt/virtio-win/direct-downloads/)).
 - **If both methods fail:**
   - Migration fails gracefully with a clear error message.
+
+:::note[Windows Server 2012 and 2012 R2]
+- vJailbreak pins Server 2012 / 2012 R2 guests to virtio-win **0.1.204**. Builds 0.1.185–0.1.196 contain a `vioscsi` bug that can deadlock the guest at boot, and builds 0.1.217 and later ship 2012 drivers that Windows rejects.
+- The 2012 drivers are signed only by Red Hat. Before the guest's first boot, vJailbreak adds the Red Hat publisher certificate to the guest's Trusted Publishers store, so the drivers install on first boot without network access or a trust prompt.
+:::
 
 :::note[Does not apply to LDM system volumes]
 Offline driver injection requires `virt-v2v` to write into the guest filesystem.

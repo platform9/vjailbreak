@@ -34,7 +34,7 @@ We internally use virt-v2v, so all operating systems supported for conversion by
 No, vJailbreak will remove them for you, with the help of virt-v2v. The process that virt-v2v uses along with alternative approaches can be found [here](https://libguestfs.org/virt-v2v.1.html#converting-a-windows-guest).
 
 ### Do I need to perform any manual steps to install drivers for Linux and Windows VMs?
-No, vJailbreak will install them for you. For Windows, vJailbreak selects the VirtIO driver version automatically: Windows Server 2012 and 2012 R2 guests use the bundled [virtio-win 0.1.204](https://fedorapeople.org/groups/virt/virtio-win/direct-downloads/archive-virtio/virtio-win-0.1.204-1/virtio-win-0.1.204.iso), and other Windows versions use virtio-win 0.1.271. You can specify a URL for a different virtio-win version if needed. See [VirtIO drivers](../../guides/how-to/virtio_doc/).
+No, vJailbreak will install them for you. For Windows, vJailbreak selects the VirtIO driver version automatically: Windows Server 2012 and 2012 R2 guests use the bundled [virtio-win 0.1.204](https://fedorapeople.org/groups/virt/virtio-win/direct-downloads/archive-virtio/virtio-win-0.1.204-1/virtio-win-0.1.204.iso), and other Windows versions use virtio-win 0.1.271. To use a different virtio-win version, replace the bundled ISO; see [VirtIO drivers](../../guides/how-to/virtio_doc/).
 
 ### Why does the conversion step take time?
 The delay is typically not because a single script is slow. The overall conversion process includes OS-level changes that take time, such as installing VirtIO drivers, removing old hypervisor drivers, and (for Windows guests) performing registry changes.
