@@ -98,14 +98,12 @@ kubectl -n migration-system patch configmap vjailbreak-settings --type merge \
 ```
 
 :::caution
-Editing the ConfigMap only records the values. Nothing reaches the host until the apply step runs. The UI runs it on **Save** only when you change **Timezone** or **NTP Servers** on the page, so after a direct ConfigMap edit, opening Global Settings and clicking **Save** does not apply anything. Call the apply endpoint yourself instead, signing in as the UI `admin` user (`-k` accepts the appliance's default self-signed certificate):
+Editing the ConfigMap only records the values. Nothing reaches the host until the apply step runs. The UI runs it on **Save** only when you change **Timezone** or **NTP Servers** on the page, so after a direct ConfigMap edit, opening Global Settings and clicking **Save** does not apply anything. Call the apply endpoint yourself instead (`-k` accepts the appliance's default self-signed certificate):
 
 ```bash
-curl -k -u admin:<password> -X POST https://<vjailbreak-vm-ip>/dev-api/sdk/vpw/v1/settings/apply-time-settings \
+curl -k -X POST https://<vjailbreak-vm-ip>/dev-api/sdk/vpw/v1/settings/apply-time-settings \
   -H 'Content-Type: application/json' -d '{}'
 ```
-
-This call does not work when the UI uses single sign-on (Dex), because password sign-in is turned off. In that case, change the values on the **Global Settings** page instead.
 :::
 
 Values written by hand skip the form's validation. Invalid NTP entries are dropped when the settings are applied, and only the valid ones reach the conf file.
