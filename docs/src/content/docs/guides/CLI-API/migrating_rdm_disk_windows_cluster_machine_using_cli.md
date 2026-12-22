@@ -34,7 +34,7 @@ By describing the OpenStack credentials in vJailbreak:
 kubectl describe openstackcreds <openstackcredsname> -n migration-system
 ```
 
-After describing the OpenStack credentials, look for `volumeTypes` and `volumeBackend`. Gather the `volumeTypes` and `volumeBackend` values that need to be patched as mentioned in [step 4 of Migration steps](#4-patch-rdm-disk-with-the-required-fields).
+After describing the OpenStack credentials, look for `volumeTypes` and `volumeBackends`. Gather the `volumeTypes` and `volumeBackends` values that need to be patched as mentioned in [step 4 of Migration steps](#4-patch-rdm-disk-with-the-required-fields).
 
 **Alternatively**, you can also gather details using the OpenStack CLI:
 
@@ -124,7 +124,7 @@ Since VMware does not allow snapshots of a VM with attached RDM disks, you must:
 - **Power off** the VM to be migrated.
 - **Detach the RDM disk** from the VM (steps are mentioned below).
 
-Optional: Once the RDM disk is detached, you can list the vmwaremachine custom resource and ensure the VML IDs of all RDM disks to be migrated appear in the rdmDisk section of the vmwaremachine custom resource in vJailbreak.
+Optional: Once the RDM disk is detached, you can list the vmwaremachine custom resource and ensure the VML IDs of all RDM disks to be migrated appear in the `rdmDisks` list under `spec.vms` of the vmwaremachine custom resource in vJailbreak.
 
 ```bash
 kubectl describe vmwaremachine <vm-name> -n migration-system
@@ -188,10 +188,11 @@ Follow the detailed CLI steps here:
 
 [Migrating Using CLI and Kubectl](../migrating_using_cli_and_kubectl/)
 
-Note:
-
-- While creating the migration plan, make sure the actual VM name is passed in `spec.virtualMachines` of the migrationplan and not the VM custom resource name.
-- Migration plan `spec.migrationStrategy.type` should be cold - RDM disk can only be migrated with cold migrationStrategy.
+:::note
+- While creating the migration plan, pass each VM in `spec.virtualMachines` of the `MigrationPlan` as `<vm-name>-<moref-id>`: the VMwareMachine's `spec.vms.name`, a hyphen, then its `spec.vms.vmid` without the `vm-` prefix. Do not use the VMwareMachine resource name.
+- Every VM in the migration plan that has an RDM disk must be powered off in vCenter before the plan runs. Otherwise, the plan fails.
+- All VMs that share an RDM disk must be in the same migration plan. This is enforced by the `VALIDATE_RDM_OWNER_VMS` setting, which is on by default (see [vJailbreak Settings](../../how-to/vjailbreak_settings/)).
+:::
 
 ### 6. Wait for Disk to Become Available
 

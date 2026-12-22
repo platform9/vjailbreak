@@ -98,10 +98,10 @@ kubectl -n migration-system patch configmap vjailbreak-settings --type merge \
 ```
 
 :::caution
-Editing the ConfigMap only records the values. Nothing reaches the host until the apply step runs, which the UI triggers on **Save**. After editing the ConfigMap directly, open Global Settings and save, or call the apply endpoint yourself:
+Editing the ConfigMap only records the values. Nothing reaches the host until the apply step runs. The UI runs it on **Save** only when you change **Timezone** or **NTP Servers** on the page, so after a direct ConfigMap edit, opening Global Settings and clicking **Save** does not apply anything. Call the apply endpoint yourself instead (`-k` accepts the appliance's default self-signed certificate):
 
 ```bash
-curl -X POST http://<vjailbreak-vm-ip>/dev-api/sdk/vpw/v1/settings/apply-time-settings \
+curl -k -X POST https://<vjailbreak-vm-ip>/dev-api/sdk/vpw/v1/settings/apply-time-settings \
   -H 'Content-Type: application/json' -d '{}'
 ```
 :::

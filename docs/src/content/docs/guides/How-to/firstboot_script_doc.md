@@ -76,7 +76,7 @@ To configure a post-migration firstboot script:
 
 1. Open the **Migration Form**
 2. Navigate to the **Migration Options** section
-3. Enable **Enable Script** under **Post Migration Script**
+3. Select **Enable script** under **Post-migration script**
 4. Paste the script content into the script field
 5. Separate multiple scripts using `### NEXT SCRIPT ###`
 6. Use OS tags if the migration plan includes different operating systems
@@ -96,7 +96,7 @@ Untagged script blocks run on all selected VMs.
 
 ### End-to-End Execution Flow
 
-1. The user enables **Post Migration Script** in the migration form.
+1. The user enables **Post-migration script** in the migration form.
 2. The script content is stored in the migration plan as `firstBootScript`.
 3. The migration controller generates a **per-VM ConfigMap** containing the script.
 4. The ConfigMap is mounted into the **v2v-helper pod** at `/home/fedora/scripts`.
@@ -117,8 +117,8 @@ As of v0.7.0, when **Remove VMware Tools** is selected, the built-in VMware Tool
 
 :::caution[Not available for LDM system volumes]
 As step 5 shows, firstboot scripts are prepared **during conversion**. Windows VMs
-whose system volume is on a dynamic disk (LDM) skip conversion, so the Post
-Migration Script is not installed and will not run. Anything it would have done
+whose system volume is on a dynamic disk (LDM) skip conversion, so the
+**Post-migration script** is not installed and will not run. Anything it would have done
 must be performed manually inside the guest. See
 [Windows Dynamic Disk (LDM) Migration](../windows-ldm-migration/).
 :::

@@ -19,7 +19,7 @@ Storage Accelerated Copy supports cold migration only.
 
 ## What access do I need for my vCenter user to be able to perform this migration?
 
-The required privileges depend on which features you use. The base set below is required for all migrations. Additional privileges are listed separately for vJailbreak Accelerated Copy and OVA-based Proxy VM deployment.
+The required privileges depend on which features you use. The base set below is required for all migrations. Additional privileges are listed separately for encrypted VMs, vJailbreak Accelerated Copy and OVA-based Proxy VM deployment.
 
 ### Base Privileges (all migrations)
 
@@ -54,16 +54,13 @@ The required privileges depend on which features you use. The base set below is 
 | `Datastore.Low level file operations` | Allows performing low-level file operations - read, write, delete, and rename - in a datastore. |
 | `Sessions` privileges: |     |
 | `Sessions.Validate session` | Allows verification of the validity of a session. |
-| `Cryptographic` privileges: |     |
-| `Cryptographic.Decrypt` | Allows decryption of an encrypted virtual machine. |
-| `Cryptographic.Direct access` | Allows access to encrypted resources. |
 
 ### Additional privileges required for encrypted VMs
 
 | Privilege | Purpose |
 |---|---|
-| `Cryptographer.Access` | Base access to cryptographic operations on the VM |
-| `Cryptographer.Decrypt` | Decrypt the VM's disks for read access during migration |
+| `Cryptographer.Access` (**Cryptographic operations > Direct Access**) | Base access to cryptographic operations on the VM |
+| `Cryptographer.Decrypt` (**Cryptographic operations > Decrypt**) | Decrypt the VM's disks for read access during migration |
 
 #### `VixDiskLib_Open` token-retrieval failure
 
@@ -80,13 +77,15 @@ Unable to locate appropriate transport mode
 
 ### Additional Privileges: vJailbreak Accelerated Copy Migrations
 
-Required when using the **vJailbreak Accelerated Copy** storage copy method (VMware hot-add). vJailbreak attaches snapshot disks from the source VM to a Proxy VM and detaches them after the NBD copy completes. The controller also automatically enables `disk.EnableUUID` on the Proxy VM if it is not already set.
+Required when using the **vJailbreak Accelerated Copy** storage copy method (VMware hot-add). vJailbreak attaches snapshot disks from the source VM to a Proxy VM and detaches them after the NBD copy completes. The controller also adds VMware Paravirtual (PVSCSI) controllers to the Proxy VM when needed, and sets `disk.EnableUUID` on the Proxy VM if it is not already set, which resets the Proxy VM.
 
 | Privilege | Description |
 | --- | --- |
 | `Virtual machine.Config.AddExistingDisk` | Allows attaching an existing VMDK (snapshot disk) to another virtual machine — used to attach source disks to the Proxy VM. |
 | `Virtual machine.Config.RemoveDisk` | Allows removing a disk from a virtual machine — used to detach source disks from the Proxy VM after copy. |
 | `Virtual machine.Config.AdvancedConfig` | Allows modifying VM extra config parameters — used to set `disk.EnableUUID = TRUE` on the Proxy VM. |
+| `Virtual machine.Config.AddRemoveDevice` | Allows adding or removing devices on a virtual machine — used to add PVSCSI controllers to the Proxy VM. |
+| `Virtual machine.Interaction.Reset` | Allows resetting a virtual machine — used to reset the Proxy VM after `disk.EnableUUID` is set, so that the setting takes effect. |
 
 ### Additional Privileges: OVA-Based Proxy VM Deployment
 
@@ -138,15 +137,15 @@ Please refer to the following table for the required ports:
 
 | Port | Protocol | Source | Destination | Purpose |
 | --- | --- | --- | --- | --- |
-| 443 | TCP | PCD nodes | VMware vCenter API endpoint | VMware provider inventory<br><br>Disk transfer authentication |
-| 443 | TCP | PCD nodes | VMware ESXi hosts | Disk transfer authentication |
-| 902 | TCP | PCD nodes | VMware ESXi hosts | Disk transfer data copy via NFC protocol (see NFC limitations above) |
-| 22 | TCP | vJailbreak VM | Proxy VM | vJailbreak Accelerated Copy only: SSH control of the Proxy VM |
-| 10809–11808 (default) | TCP | vJailbreak VM | Proxy VM | vJailbreak Accelerated Copy only: `qemu-nbd` disk transfer (one port per disk copied in parallel). As of v0.6.0, the range is configurable; see [vJailbreak Settings](../../guides/how-to/vjailbreak_settings/) |
-| 22 | TCP | vJailbreak VM | ESXi hosts (management IP of `vmk0`) | Storage Accelerated Copy only: SSH to run `esxcli` and `vmkfstools` |
-| 443 | TCP | vJailbreak VM | Storage array management | Storage Accelerated Copy only: array API (Pure, NetApp cluster management LIF, Hitachi, HPE Primera / Alletra). Hitachi and HPE ports are configurable. |
-| 8080 | TCP | vJailbreak VM | Storage array management | Storage Accelerated Copy only: HPE 3PAR StoreServ WSAPI |
-| 5392 | TCP | vJailbreak VM | Storage array management | Storage Accelerated Copy only: HPE Nimble / Alletra 5000 / 6000 REST API |
+| 443 | TCP | vJailbreak VM and agent nodes | VMware vCenter API endpoint | VMware provider inventory<br><br>Disk transfer authentication |
+| 443 | TCP | vJailbreak VM and agent nodes | VMware ESXi hosts | Disk transfer authentication |
+| 902 | TCP | vJailbreak VM and agent nodes | VMware ESXi hosts | Disk transfer data copy via NFC protocol (see NFC limitations above) |
+| 22 | TCP | vJailbreak VM and agent nodes | Proxy VM | vJailbreak Accelerated Copy only: SSH control of the Proxy VM |
+| 10809–11808 (default) | TCP | vJailbreak VM and agent nodes | Proxy VM | vJailbreak Accelerated Copy only: `qemu-nbd` disk transfer (one port per disk copied in parallel). As of v0.6.0, the range is configurable; see [vJailbreak Settings](../../guides/how-to/vjailbreak_settings/) |
+| 22 | TCP | vJailbreak VM and agent nodes | ESXi hosts (management IP of `vmk0`) | Storage Accelerated Copy only: SSH to run `esxcli` and `vmkfstools` |
+| 443 | TCP | vJailbreak VM and agent nodes | Storage array management | Storage Accelerated Copy only: array API (Pure, NetApp cluster management LIF, Hitachi, HPE Primera / Alletra). Hitachi and HPE ports are configurable. |
+| 8080 | TCP | vJailbreak VM and agent nodes | Storage array management | Storage Accelerated Copy only: HPE 3PAR StoreServ WSAPI |
+| 5392 | TCP | vJailbreak VM and agent nodes | Storage array management | Storage Accelerated Copy only: HPE Nimble / Alletra 5000 / 6000 REST API |
 | 3260 or FC | TCP / FC | ESXi hosts | Storage array target ports | Storage Accelerated Copy only: iSCSI or Fibre Channel path to the **target** location on the array |
 
 Storage Accelerated Copy has further requirements on ESXi, the SAN fabric, the storage array and PCD Cinder. See [Storage Accelerated Copy Requirements](../../concepts/storage-accelerated-copy-requirements/).
@@ -158,7 +157,7 @@ During normal migration operations, vJailbreak only requires connectivity to vCe
 
 ### Required for Migration (always)
 
-The vJailbreak VM and any helper nodes must be able to reach:
+The vJailbreak VM and any agent nodes must be able to reach:
 
 - **vCenter and ESXi hosts** — for VM inventory, disk transfer authentication, and NFC data copy (ports 443 and 902)
 - **OpenStack API endpoints** — for creating volumes, networks, and VM resources at the destination
@@ -175,7 +174,7 @@ The following endpoints are accessed during first-time installation or when upgr
 - **Cloud-init certificate endpoints**
 - **External tooling sources**:
   - [https://raw.githubusercontent.com/prometheus-operator/prometheus-operator/main/bundle.yaml](https://raw.githubusercontent.com/prometheus-operator/prometheus-operator/main/bundle.yaml)
-  - [https://github.com/cert-manager/cert-manager/releases/download/v1.12.0/cert-manager.yaml](https://github.com/cert-manager/cert-manager/releases/download/v1.12.0/cert-manager.yaml)
+  - [https://github.com/cert-manager/cert-manager/releases/download/v1.16.1/cert-manager.yaml](https://github.com/cert-manager/cert-manager/releases/download/v1.16.1/cert-manager.yaml)
 - **K3s installation sources**:
   - [https://get.k3s.io](https://get.k3s.io)
   - [https://github.com/k3s-io/k3s](https://github.com/k3s-io/k3s)

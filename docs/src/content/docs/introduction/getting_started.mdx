@@ -30,8 +30,8 @@ for setup steps, expected performance impact, and recommended host configuration
 Ensure that your vJailbreak VM can communicate with your OpenStack and VMware environments. This includes any setup required for VPNs, etc.
 
 :::note[vJailbreak Accelerated Copy]
-When using the **vJailbreak Accelerated Copy** data copy method, the onboarded Proxy VM must accept the following inbound TCP traffic from the vJailbreak VM:
-- **10809–11808** by default — used by `qemu-nbd` to expose attached disks (one port per disk copied in parallel). As of v0.6.1, you can change the range in **Settings** → **Global Settings** → **Advanced** → **Proxy VM Port Range**
+When using the **vJailbreak Accelerated Copy** data copy method, the onboarded Proxy VM must accept the following inbound TCP traffic from the vJailbreak VM and agent nodes:
+- **10809–11808** by default — used by `qemu-nbd` to expose attached disks (one port per disk copied in parallel). As of v0.6.0, you can change the range in **Settings** → **Global Settings** → **Advanced** → **Proxy VM Port Range**
 - **22** — SSH, used by vJailbreak to control the Proxy VM
 :::
 
@@ -97,7 +97,7 @@ vJailbreak requires a valid IP address and network route to initialize properly.
 
 **Standard DHCP Networks**
 
-In most PCD deployments, the VM receives an IP address via DHCP immediately at boot. The vJailbreak installation proceeds automatically and the UI becomes accessible within a few minutes at `http://<vm-ip>/`.
+In most PCD deployments, the VM receives an IP address via DHCP immediately at boot. The vJailbreak installation proceeds automatically and the UI becomes accessible within a few minutes at `https://<vm-ip>/`.
 
 **L2-Only Networks**
 
@@ -229,7 +229,7 @@ The installation performs the following steps automatically:
 
 Once installation completes (typically 2-5 minutes after network configuration), you can access vJailbreak:
 
-- **UI Access:** `http://<assigned-ip>/`
+- **UI Access:** `https://<assigned-ip>/`
 - **SSH Access:** See [SSH Access](#ssh-access-3-scenarios)
 
 ### Troubleshooting L2-Only Network Setup
@@ -238,7 +238,7 @@ Once installation completes (typically 2-5 minutes after network configuration),
 |-------|----------|
 | Script not detecting IP | Ensure both IP address AND default route are configured |
 | Installation stuck after IP assignment | Check `/var/log/pf9-install.log` for errors |
-| Cannot reach UI after installation | Verify security groups allow inbound traffic on port 80 |
+| Cannot reach UI after installation | Verify security groups allow inbound traffic on ports 443 and 80 |
 | Network interface not visible | Check VM network attachment in OpenStack dashboard |
 
 **Verifying Network Readiness:**
@@ -422,14 +422,14 @@ DNS resolution for all ESXi hosts must be properly configured in your environmen
    - See [SSH Access](#ssh-access-3-scenarios)
  
  - **UI Access**
-   - URL: `http://<vjailbreak-vm-ip>/`
+   - URL: `https://<vjailbreak-vm-ip>/`
    - Username: admin
    - Password: password
    - Note: Signing in with the default password opens a **Set a new password** page. The new password must be at least 8 characters, must not contain `:` or line breaks, and must not be the default password or the username. Sign in again with the new password. Upgraded appliances still using the default password see this page at their next login.
  
 ## Launch vJailbreak
 - Connect to the vJailbreak UI using the IP address assigned during VM creation.
-- Add VMware and OpenStack credentials. See more in [Credential Management](../../concepts/credential-management/).
+- Add VMware and PCD credentials (**Credentials** → **VMware** and **Credentials** → **PCD**). See more in [Credential Management](../../concepts/credential-management/).
 - Select the VMs you wish to migrate and complete the rest of the migration form.
 - Migrate your VMs.
 

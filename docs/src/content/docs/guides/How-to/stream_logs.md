@@ -151,7 +151,7 @@ sudo systemctl status fluentd
 
 ## Configure Fluentd
 
-1. Edit the Fluentd configuration file `/etc/fluentd/fluentd.conf`
+1. Edit the Fluentd configuration file `/etc/fluent/fluentd.conf`
 2. Add the following configuration:
 
 ```shell
@@ -194,7 +194,7 @@ sudo systemctl status fluentd
 3. Check that syslogs from vJailbreak are being sent to Fluentd
 
 ```shell
-vjb$ logger -p vjailbreak.notice "This is a test message from Rsyslog - Hello Openstack!"
+vjb$ logger -p user.notice "This is a test message from Rsyslog - Hello Openstack!"
 ```
 
 4. Check that Fluentd is receiving the logs
@@ -298,8 +298,28 @@ kubectl get pods -n pcd-community | grep loki
 5. Add Loki as a data source in Grafana
 
 - Add it manually in the Grafana UI
-  Configuration > "Add Datasource" > Loki > "url: http://loki:3100" > "Save & Test"
+  Configuration > "Add Datasource" > Loki > "url: http://loki.pcd-community:3100" > "Save & Test"
 - Add it using a ConfigMap
+
+  If your Grafana is deployed by the kube-prometheus-stack Helm chart (or any Grafana chart with the datasource sidecar enabled), its datasource sidecar loads ConfigMaps that carry the `grafana_datasource: "1"` label (the chart default). Find the namespace Grafana runs in with `kubectl get deploy -A | grep grafana`, then create `loki-datasource.yaml`, replacing `<grafana-namespace>`:
+
+  ```yaml
+  apiVersion: v1
+  kind: ConfigMap
+  metadata:
+    name: loki-datasource
+    namespace: <grafana-namespace>
+    labels:
+      grafana_datasource: "1"
+  data:
+    loki-datasource.yaml: |-
+      apiVersion: 1
+      datasources:
+        - name: Loki
+          type: loki
+          access: proxy
+          url: http://loki.pcd-community:3100
+  ```
 
   Add the ConfigMap
 
@@ -307,10 +327,10 @@ kubectl get pods -n pcd-community | grep loki
   kubectl apply -f loki-datasource.yaml
   ```
 
-  Restart the deployment
+  Restart the deployment (find the deployment name with `kubectl get deploy -n <grafana-namespace> | grep grafana`)
 
   ```shell
-  kubectl rollout restart deployment prometheus-stack-grafana
+  kubectl rollout restart deployment <grafana-deployment> -n <grafana-namespace>
   ```
 
 Go to "Explore" > "Loki" to start exploring the logs.
