@@ -7,6 +7,8 @@ description: "A guide on how to manage user credentials using the vJailbreak CLI
 
 Use `vjbctl` to manage user credentials: list users, delete users, change passwords, and refresh credentials.
 
+> Note: Signing in to the UI with the default `admin` / `password` forces you to set a new password first.
+
 ## Assumptions
 
 Before you start, ensure the following prerequisites are fulfilled:
