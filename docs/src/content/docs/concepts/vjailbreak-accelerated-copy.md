@@ -10,7 +10,7 @@ vJailbreak Accelerated Copy is powered by VMware's **hot-add** disk transport me
 :::
 
 :::note[Hot and cold migration both supported]
-As of v0.5.0, vJailbreak Accelerated Copy supports both Data Copy Method options — see
+As of v0.5.0, vJailbreak Accelerated Copy supports both cold and hot for the **Data copy method** option under **Migration Options** — see
 [Migration Options](../migration-options/#data-copy-method) for what cold and hot mean. Hot
 migration reads changed blocks over the hot-add NBD path via the Proxy VM instead of VDDK.
 :::
@@ -40,7 +40,7 @@ This describes the **cold** data copy path; see the note above for hot migration
 ### Benefits
 
 - **Faster migrations**: Direct block-device access avoids NFC protocol overhead
-- **No shared storage required**: Works with any datastore — NFS, VMFS, vSAN
+- **No storage array integration required**: Works with VMFS, NFS and vSAN datastores that the Proxy VM's ESXi host can access
 - **Lower ESXi host load**: Data is streamed from the Proxy VM, not the ESXi NFC daemon
 
 ### Requirements
@@ -50,7 +50,7 @@ This describes the **cold** data copy path; see the note above for hot migration
 - **Open ports**: The Proxy VM must accept inbound TCP from the vJailbreak VM and agent nodes on **22** (SSH) and the `qemu-nbd` port range, **10809–11808** by default (one port per disk copied in parallel). As of v0.6.0, you can change the range in **Settings** → **Global Settings** → **Advanced** → **Proxy VM Port Range**
 - **disk.EnableUUID**: vJailbreak sets it to `TRUE` during onboarding if it is missing, which resets the Proxy VM
 - **PVSCSI controller**: At least one SCSI controller on the Proxy VM must be **VMware Paravirtual (PVSCSI)** — vJailbreak auto-adds one during onboarding if a free controller slot is available
-- **Datastore accessibility**: The HotAdd proxy must have access to the same datastore as the target virtual machine, and the VMFS version and data block sizes for the target VM must be the same as the datastore where the HotAdd proxy resides.
+- **Datastore accessibility**: The Proxy VM's ESXi host must have access to every datastore that holds the source VM's disks, because vJailbreak attaches those disks to the Proxy VM by their datastore path. VMware's hot-add rules also require the same VMFS version and block size.
 - **vCenter permissions**: see [Additional Privileges: vJailbreak Accelerated Copy Migrations](../../introduction/prerequisites/#additional-privileges-vjailbreak-accelerated-copy-migrations). These cover attaching and detaching disks, adding PVSCSI controllers and resetting the Proxy VM; snapshot privileges are in the base set
 
 ## Prerequisites
@@ -74,7 +74,7 @@ The Proxy VM must be a **Linux-based OS** (recommended: Ubuntu, Alpine, or Debia
 - The Proxy VM must have (or have room to add) at least one **VMware Paravirtual (PVSCSI)** SCSI controller — see [Configure the SCSI Controller Type](#configure-the-scsi-controller-type-on-the-proxy-vm)
 - vCenter must allow disk attach/detach operations on the Proxy VM
 - The Proxy VM must be powered on and reachable over SSH
-- The Proxy VM must be on the same datastore as the source VM's disks, with a matching VMFS version and block size (see **Datastore accessibility** under [Requirements](#requirements))
+- The Proxy VM's ESXi host must have access to the source VM's datastores (see **Datastore accessibility** under [Requirements](#requirements))
 
 
 ## Setting Up the Proxy VM
@@ -287,11 +287,11 @@ The selected Proxy VM must be in **Ready** state before the migration can procee
 
 ## Migration Workflow
 
-When vJailbreak Accelerated Copy is selected, the migration follows this workflow:
+When vJailbreak Accelerated Copy is selected with cold migration (**Power off live VMs, then copy**), the migration follows this workflow:
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
-│                vJailbreak Accelerated Copy Flow                 │
+│        vJailbreak Accelerated Copy Flow (cold migration)        │
 ├─────────────────────────────────────────────────────────────────┤
 │                                                                 │
 │  1. Validate Prerequisites                                      │
@@ -320,6 +320,8 @@ When vJailbreak Accelerated Copy is selected, the migration follows this workflo
 │                                                                 │
 └─────────────────────────────────────────────────────────────────┘
 ```
+
+For hot migration (**Copy live VMs, then power off**, as of v0.5.0), vJailbreak enables Changed Block Tracking (CBT) and takes the snapshot while the source VM keeps running. The first full copy and the later changed-block passes all read the disks through the Proxy VM over NBD, and the source VM is powered off at cutover, before the final pass.
 
 ### Component Diagram
 
@@ -402,7 +404,8 @@ sequenceDiagram
     Note over Admin,OS: Migration — vJailbreak Accelerated Copy
     Admin->>Ctrl: Create MigrationPlan (StorageCopyMethod=HotAdd)
     Ctrl->>Pod: Launch v2v-helper (Proxy VM IP + SSH secret)
-    Pod->>vC: Power off source VM, take snapshot
+    Pod->>vC: Cold: power off source VM, then take snapshot
+    Note over vC,Pod: Hot: CBT is enabled and the snapshot is taken while the VM runs.<br/>Changed blocks are copied in later passes, and the VM is<br/>powered off at cutover, before the final pass.
     Pod->>vC: Hot-add frozen VMDKs to Proxy VM
     Pod->>Proxy: SSH — match disk WWID to block device
     Pod->>Proxy: SSH — start qemu-nbd per disk

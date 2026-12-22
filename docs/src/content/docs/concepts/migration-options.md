@@ -3,7 +3,7 @@ title: Migration Options
 description: Overview of Different Migration Options
 ---
 
-vJailbreak provides a number of options to optimize and control the migration process. These options are available in the migration wizard under "Migration Options".
+vJailbreak provides a number of options to optimize and control the migration process. Most of these options are in the **Migration Options** section of the migration form. The storage copy method is chosen in the **Data Copy, Networks And Storage** section.
 
 ## Copy options
 There are several options available to control how data is copied during migration.
@@ -24,7 +24,7 @@ You must acknowledge this risk in the migration form before starting a mock migr
 :::
 
 ### Storage copy method
-Determines the underlying mechanism used to transfer disk data.
+Determines the underlying mechanism used to transfer disk data. It is chosen with the **Data Copy Method** cards in the **Data Copy, Networks And Storage** section of the migration form.
 
 * **Standard Copy** - Uses the traditional network-based copy via VMware's NFC protocol. Data is transferred from ESXi hosts to OpenStack Cinder volumes over the network. This method is limited to approximately 1 Gbps per VMDK due to NFC protocol constraints. **Requires VDDK.**
 
@@ -81,7 +81,7 @@ The VM is powered off on the source before the copy begins. Cutover options are 
 When **Power off live VMs, then copy** is selected, the cutover options (immediate, time window, or admin-initiated) are disabled in the UI. Cutover happens automatically after the data copy completes.
 :::
 
-### 2. Copy Live VM, then Power off
+### 2. Copy live VMs, then power off
 
 #### Immediate Cutover
 The initial copy is performed while the VM remains running on the source. Once the initial copy completes, the VM is powered off on the source, and the migration immediately performs the final sync and powers on the VM at the destination.
