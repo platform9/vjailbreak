@@ -1173,3 +1173,40 @@ https://github.com/platform9/vjailbreak/pull/2172
 * Migration of **SUSE Linux Enterprise Server (SLES)** and **SUSE Linux Enterprise Desktop (SLED)** systems using **Legacy GRUB 0.97** is not supported.
 
 **Full Changelog**: https://github.com/platform9/vjailbreak/compare/v0.4.7...v0.4.8
+## v0.4.9
+
+### What's Changed
+* improve vjb debug skill and add security review skill by @OmkarDeshpande7 in https://github.com/platform9/vjailbreak/pull/2230
+* [2247] Fix: 403 Forbidden fetching migration ConfigMap on migration details page by @sarika-pf9 in https://github.com/platform9/vjailbreak/pull/2253
+* [2179] fix(migration): recompute subnet-mismatch warning when IP changes after network mapping by @sarika-pf9 in https://github.com/platform9/vjailbreak/pull/2190
+* #2211: UI: Filter not working by @AbhijeetThakur in https://github.com/platform9/vjailbreak/pull/2267
+* [2270] fix: report failed vmkfstools clones as failures by @spai-p9 in https://github.com/platform9/vjailbreak/pull/2272
+* [2245] Fix: Persist data-only, source tags and custom metadata when retrying a failed migration by @sarika-pf9 in https://github.com/platform9/vjailbreak/pull/2264
+* [2246] Show data-only mode in migration details page policies by @sarika-pf9 in https://github.com/platform9/vjailbreak/pull/2275
+* [2262] Warn before upgrade cleanup and gate Upgrade on cleanup by @sarika-pf9 in https://github.com/platform9/vjailbreak/pull/2276
+* [2257] Fix migration failure when the guest root filesystem spans multiple disks by @meghansh-pf9 in https://github.com/platform9/vjailbreak/pull/2232
+* [2283] [Claude] Constitution v1.3.0 — migration form field parity + explicit UI K8s access by @sarika-pf9 in https://github.com/platform9/vjailbreak/pull/2281
+* [2228] Cannot create cred with same name if previous attempt failed by @AbhijeetThakur in https://github.com/platform9/vjailbreak/pull/2249
+* [2279] fix(upgrade): server-side apply manifests so bound PVCs don't fail the CRD phase by @sarika-pf9 in https://github.com/platform9/vjailbreak/pull/2284
+* [2278] Adding ability to migrate LDM VMs by @meghansh-pf9 in https://github.com/platform9/vjailbreak/pull/2277
+* [2286] Added vjailbreak-ai to the upgrade flow by @sarika-pf9 in https://github.com/platform9/vjailbreak/pull/2285
+* [2289] LDM UI popup renaming by @meghansh-pf9 in https://github.com/platform9/vjailbreak/pull/2291
+* [2296] fix win2k12 troubleshooting mode by @meghansh-pf9 in https://github.com/platform9/vjailbreak/pull/2297
+* [2287] Adding extra phase for transition from SATA to virtio by @meghansh-pf9 in https://github.com/platform9/vjailbreak/pull/2293
+* [2290] Adding disk detach path on keep SATA option by @meghansh-pf9 in https://github.com/platform9/vjailbreak/pull/2295
+* [2288] marking success on keep SATA path by @meghansh-pf9 in https://github.com/platform9/vjailbreak/pull/2294
+* [2279] fix(upgrade): keep the AI PVC out of 00crds.yaml by @sarika-pf9 in https://github.com/platform9/vjailbreak/pull/2299
+
+### Highlights
+
+* Added support for Windows VMs with an LDM system disk
+* UI Retry-related stability fixes
+* Added support for Linux VMs with BTRFS
+
+### Known Limitations
+
+* Race condition with vJailbreak accelerated proxy - #2300
+* Multi-IP assignment limitation - #2163
+* Incorrect migration copy progress on UI - #2139
+
+**Full Changelog**: https://github.com/platform9/vjailbreak/compare/v0.4.8...v0.4.9
