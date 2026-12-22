@@ -24,7 +24,7 @@ Before starting the RollingConversion process, ensure the following checks are c
    * It is presumed that the ESXi hosts are pre-configured as "Machines" in the "Allocated or Deployed" state within MAAS.
 
    :::caution
-   All ESXi hosts added to MAAS must have IPMI details configured. MAAS uses them to power a host on when it deploys it. vJailbreak uses them only when `AUTO_PXE_BOOT_ON_CONVERSION` is `true`: it then sets the host to PXE boot and power-cycles it (or powers it on if it is off) (it is `false` by default; see [vJailbreak Settings](../../how-to/vjailbreak_settings/)). Verify the accuracy of the IPMI configuration for all the MAAS machines before starting the rolling conversion.
+   All ESXi hosts added to MAAS must have IPMI details configured. MAAS uses them to power a host on when it deploys it. vJailbreak uses them only when `AUTO_PXE_BOOT_ON_CONVERSION` is `true` (it is `false` by default; see [vJailbreak Settings](../../how-to/vjailbreak_settings/)). It then sets the host to PXE boot and power-cycles it, or powers it on if it is off. Verify the accuracy of the IPMI configuration for all the MAAS machines before starting the rolling conversion.
    :::
 4. Back up current configurations and data related to vCenter.
 5. Ensure vMotion is configured correctly on vCenter.
