@@ -27,7 +27,7 @@ If you receive an error that the ConfigMap doesn't exist, please upgrade your vJ
 
 ## Available Settings
 
-The vjailbreak-settings ConfigMap supports the following settings:
+The vjailbreak-settings ConfigMap supports the following settings. **Default Value** is the value the appliance ships with. If a key is missing from the ConfigMap, vJailbreak falls back to a built-in value, which differs from the shipped value for `AUTO_FSTAB_UPDATE` (`false`), `CLEANUP_VOLUMES_AFTER_CONVERT_FAILURE` (`true`), `VCENTER_SCAN_CONCURRENCY_LIMIT` (`100`), `VOLUME_AVAILABLE_WAIT_INTERVAL_SECONDS` (`5`), `V2V_HELPER_POD_MEMORY_REQUEST` (`1Gi`) and `V2V_HELPER_POD_MEMORY_LIMIT` (`3Gi`).
 
 | Setting | Description | Default Value | Example Values |
 |---------|-------------|---------------|---------------|

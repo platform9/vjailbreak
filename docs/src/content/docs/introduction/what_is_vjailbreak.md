@@ -22,7 +22,7 @@ vJailbreak's intuitive interface leverages the OpenStack & VMware SDKs to intera
 * **Effortless VM Selection:** Select the virtual machines you wish to migrate with just a few clicks.
 * **Automated Disk Conversion:** VM disks are automatically converted from `vmdk` to `qcow2` format.
 * **Driver and Device Installation:** Necessary virtual devices and drivers are installed to ensure smooth operation post-migration.
-* **Post-Migration Health Checks:** Comprehensive health checks are performed to verify the success of the migration and the operational status of the VMs in the new environment.
+* **Post-Migration Health Checks:** Optional ping and HTTP GET checks against the migrated VM, enabled with `performHealthChecks` in the MigrationPlan (off by default). Results are logged and do not fail the migration.
 
 ## Key benefits
 *  **Reduced Migration Time:** Automate migration tasks and visualize progress, significantly reducing the time and effort compared to manual methods.

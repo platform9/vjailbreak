@@ -21,7 +21,7 @@ The following limitations apply when the system volume is on LDM:
 
 | Limitation | Detail |
 |---|---|
-| Conversion-time features do not run | **VMware Tools removal**, **network persistence** and **user firstboot scripts** are all performed by `virt-v2v` during conversion. Conversion is skipped, so these must be handled manually inside the guest. |
+| Conversion-time features do not run | **VMware Tools removal**, **network persistence** and **user firstboot scripts** are all set up by vJailbreak during the conversion step. Conversion is skipped, so these must be handled manually inside the guest. |
 | VirtIO drivers must be pre-installed | Drivers cannot be injected offline into an LDM volume. Install the VirtIO guest tools on the **source** VM before migrating. |
 | The SAN policy must be set beforehand | Without `san policy=onlineall`, Windows brings the migrated disks up offline and the LDM volume set is left broken. |
 | The migration requires manual intervention | The migration pauses at **LDM Boot Verification** until you confirm the VM booted. There is no timeout, so the migration will not complete unattended. |
@@ -109,7 +109,7 @@ Additional addresses on the same NIC can be marked **Virtual IP**, regardless of
 
 ## VMware Tools Removal: Residual Artifacts
 
-The VMware Tools removal process performed by `virt-v2v` during migration may leave behind residual files and registry entries on the destination VM.
+vJailbreak's VMware Tools removal, which runs when the **Remove VMware Tools** option is enabled (an offline cleanup during conversion on Windows, and a script on the migrated VM's first boot), may leave behind residual files and registry entries on the destination VM.
 
 These artifacts are typically harmless but may appear in application logs or security scans.
 
@@ -161,16 +161,7 @@ To use hotplug after migration:
 
 1. **Platform9 Private Cloud Director (PCD)**: PCD provides a hotplug base flavor named `hotplug` by default. While triggering the migration in vJailbreak, select the `hotplug` flavor for the VMs that need live resize.
 
-2. **Other OpenStack environments**: ask your OpenStack admin to create a flavor with hotplug-enabled extra specs, for example:
-
-   ```bash
-   openstack flavor set <flavor-name> \
-     --property hw:cpu_policy=mixed \
-     --property hw:cpu_max_vcpus=<max> \
-     --property hw:mem_page_size=any
-   ```
-
-   Then assign this flavor in the vJailbreak migration form before starting the migration.
+2. **Other OpenStack environments**: ask your OpenStack admin for a flavor with 0 vCPUs and 0 RAM. vJailbreak treats only such a flavor as a hotplug base flavor. Assign it in the vJailbreak migration form before starting the migration.
 3. After migration, resize the VM in OpenStack using the hotplug capability.
 
 ### Hotplug Metadata and Resize Headroom
