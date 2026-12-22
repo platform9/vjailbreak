@@ -6,6 +6,7 @@ metadata:
 type: Opaque
 data:
   amplitude-api-key: ${AMPLITUDE_API_KEY}
-  bugsnag-api-key: ${BUGSNAG_API_KEY}
+  # Forced empty: Bugsnag disabled (#2746). Do not substitute from env.
+  bugsnag-api-key: ""
   app-version: ${VJB_VERSION_TAG}
   release-stage: cHJvZHVjdGlvbgo=
