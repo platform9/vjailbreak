@@ -64,7 +64,9 @@ Each block runs independently. If one script block fails, **later blocks will st
 | `LINUX-SCRIPT:`  | Runs only on Linux VMs              |
 | No tag           | Runs on all VMs                     |
 
-> **For migration plans containing both Windows and Linux VMs, OS tags are strongly recommended.**
+:::tip
+For migration plans containing both Windows and Linux VMs, OS tags are strongly recommended.
+:::
 
 ---
 
@@ -84,8 +86,9 @@ To configure a post-migration firstboot script:
 ![img1](../../../../../public/images/firstboot-form-1.png)
 
 
-> **Note:**  
-> Untagged script blocks run on all selected VMs.
+:::note
+Untagged script blocks run on all selected VMs.
+:::
 
 ---
 
@@ -206,4 +209,4 @@ This log contains:
 
 ## Link to Readily Available Firstboot Scripts
 1. **VMware Tools removal** - You do not need your own script to remove VMware Tools. Leave the **Remove VMware Tools** option enabled in the migration form (it is on by default), and vJailbreak runs its own removal script on the migrated VM's first boot
-2. [VMware Residual Artifacts Documentation](https://platform9.github.io/vjailbreak/guides/troubleshooting/vmware_residual_artifacts/) - Scan-based record of leftover VMware artifacts after uninstallation in v0.4.1
+2. [VMware Residual Artifacts Documentation](../../troubleshooting/vmware_residual_artifacts/) - Scan-based record of leftover VMware artifacts after uninstallation in v0.4.4
