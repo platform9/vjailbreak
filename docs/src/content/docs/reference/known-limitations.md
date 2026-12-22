@@ -104,7 +104,7 @@ Only one **primary** IP address per network interface is allowed when Preserve I
 
 Additional addresses on the same NIC can be marked **Virtual IP**, regardless of whether Preserve IP is on or off. vJailbreak attaches these to the port as Neutron allowed-address-pairs instead of fixed IPs, so no post-migration manual step is needed.
 
-**Limitations**: For Virtual IPs to take effect on the destination network, port security shall be enabled on the network along with the port having at least 1 security group. This also implies that virtual IPs are ignored on L2-only networks.
+**Limitations**: For Virtual IPs to take effect on the destination network, port security must be enabled on the network along with the port having at least one security group. This also implies that virtual IPs are ignored on L2-only networks.
 
 ## VMware Tools Removal: Residual Artifacts
 
@@ -124,7 +124,7 @@ vJailbreak does not support VMs with **multiple bootable operating systems** (mu
 
 vJailbreak does not support migrating Linux VMs with **LUKS-encrypted** disks or partitions. `virt-v2v` cannot inspect or convert the guest without the decryption key, and vJailbreak has no way to supply one, so conversion fails.
 
-This is separate from vSphere VM Encryption (KMS), which is supported. See [Additional privileges required for encrypted VMs](../../introduction/prerequisites/).
+This is separate from vSphere VM Encryption (KMS), which is supported. See [Additional privileges required for encrypted VMs](../../introduction/prerequisites/#additional-privileges-required-for-encrypted-vms).
 
 **Workaround**: Decrypt the LUKS volumes on the source VM before migration.
 
@@ -136,7 +136,9 @@ In such scenarios, we recommend upgrading to GRUB2.
 
 **Why we upgrade GRUB**: GRUB 0.97 is too old and fragile — it hard-codes disk numbers and block offsets that break the moment the hypervisor re-orders disks. `virt-v2v` also can't reconfigure GRUB 0.97 for KVM; it only manages GRUB2.
 
-NOTE: On these older SUSE releases GRUB2 ships only as an EFI build (no legacy-BIOS version), so upgrading GRUB forces a switch to UEFI.
+:::note
+On these older SUSE releases GRUB2 ships only as an EFI build (no legacy-BIOS version), so upgrading GRUB forces a switch to UEFI.
+:::
 
 ## RHEL 7 Guests Missing GRUB Compatibility Symlink
 
@@ -302,7 +304,7 @@ vJailbreak matches each attached snapshot disk to a block device inside the Prox
 
 **Workaround**: If onboarding fails for this reason, power off the Proxy VM and change a legacy SCSI controller to **VMware Paravirtual** in **Edit Settings** before retrying registration in vJailbreak.
 
-See [Configure the SCSI Controller Type on the Proxy VM](../../concepts/vjailbreak-accelerated-copy/#configure-the-scsi-controller-type-on-the-proxy-vm) and [could not identify block device](../../guides/troubleshooting/troubleshooting/#vjailbreak-accelerated-copy-fails-could-not-identify-block-device).
+See [Configure the SCSI Controller Type on the Proxy VM](../../concepts/vjailbreak-accelerated-copy/#configure-the-scsi-controller-type-on-the-proxy-vm) and [failed to identify block devices on Proxy VM](../../guides/troubleshooting/troubleshooting/#vjailbreak-accelerated-copy-fails-failed-to-identify-block-devices-on-proxy-vm).
 
 ## Application Reboot During Migration
 
