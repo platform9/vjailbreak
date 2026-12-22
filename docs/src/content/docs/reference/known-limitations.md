@@ -96,6 +96,7 @@ The UI disables **Persist source network interfaces** when any of the following 
 - Preserve IP is off on an interface mapped to a Layer 3 network (a network with subnets). Interfaces mapped to Layer 2 networks do not count.
 - A preserved IP address does not lie within the subnet of its destination network, and **Fallback to DHCP** is off or unavailable.
 - A selected VM is powered off, or VMware Tools is not running on it.
+- **Data only (no VM creation)** is selected.
 - A selected VM has interfaces mapped to both Layer 2 and Layer 3 networks.
 
 ## Multi-IP Assignment: One Primary IP, Plus Virtual IPs

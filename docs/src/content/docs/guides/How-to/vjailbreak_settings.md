@@ -334,7 +334,7 @@ The following settings are read dynamically at runtime and do not require a cont
 
 ### Time Settings (NTP and Time Zone)
 
-`NTP_SERVERS` and `TIMEZONE` are applied to the vJailbreak appliance only when you save them on the **Global Settings** page: **Save** stores them in the ConfigMap and then applies them to the host. Changing them in the ConfigMap with `kubectl` does not apply them to the host, so change them on the **Global Settings** page.
+`NTP_SERVERS` and `TIMEZONE` are not applied to the vJailbreak appliance when the ConfigMap changes. When you change them on the **Global Settings** page, **Save** stores them in the ConfigMap and then applies them to the host. If you change them with `kubectl`, call the apply endpoint as described in [Configure Time Zone and NTP Servers](../ntp_timezone/#configure-from-the-command-line).
 
 ### When Changes Take Effect
 
