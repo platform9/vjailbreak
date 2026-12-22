@@ -21,14 +21,15 @@ This issue occurs due to Windows SAN Policy settings. When Windows detects disks
 
 After migration from VMware to PCD, the storage subsystem changes, and Windows may apply the **"Offline Shared"** SAN policy to the migrated disks. This policy keeps disks offline by default to prevent data corruption in shared storage scenarios.
 
-The default SAN policies in Windows are:
+The Windows SAN policies are:
 - **Offline Shared**: Keeps all shared disks offline (common after migration)
 - **Offline All**: Keeps all new disks offline
 - **Online All**: Automatically brings all new disks online
+- **Offline Internal**: Keeps all new internal disks offline
 
 ## Manual Workaround
 
-Before migrating the VM, you can manually fix this issue by changing the SAN policy and bringing disks online.
+You can fix this issue manually by changing the SAN policy and bringing disks online. Run Steps 1–3 on the source VM before you migrate it. Run Steps 4–5 on the migrated VM if any disk is still offline.
 
 ### Step 1: Check Current SAN Policy
 
@@ -63,13 +64,13 @@ SAN Policy : Online All
 
 ### Step 4: Bring Offline Disks Online
 
-While still in diskpart:
+Open Command Prompt as Administrator and run `diskpart`, then:
 
 ```cmd
 DISKPART> list disk
 ```
 
-Identify offline disks (marked with an asterisk *), then for each offline disk:
+Identify the disks whose **Status** is `Offline`, then for each of them:
 
 ```cmd
 DISKPART> select disk <number>

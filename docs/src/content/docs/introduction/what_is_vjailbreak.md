@@ -3,7 +3,7 @@ title: What is vJailbreak?
 description: Introduction to vJailbreak
 ---
 
-[vJailbreak](https://github.com/platform9/vjailbreak) is an open-source tool featuring a user-friendly interface designed to simplify and accelerate the migration of virtual machines (VMs) __from VMware vSphere__ environments to any [Platform9 Private Cloud Director](https://platform9.com/private-cloud-director/) or any __OpenStack-compliant__ cloud. It eliminates the complexities of cross-platform VM migration, enabling you to modernize your infrastructure with minimal disruption and a streamlined, visual workflow.
+[vJailbreak](https://github.com/platform9/vjailbreak) is a free, source-available tool featuring a user-friendly interface designed to simplify and accelerate the migration of virtual machines (VMs) __from VMware vSphere__ environments to any [Platform9 Private Cloud Director](https://platform9.com/private-cloud-director/) or any __OpenStack-compliant__ cloud. It eliminates the complexities of cross-platform VM migration, enabling you to modernize your infrastructure with minimal disruption and a streamlined, visual workflow.
 
 ## How vJailbreak works
 
@@ -27,7 +27,7 @@ vJailbreak's intuitive interface leverages the OpenStack & VMware SDKs to intera
 ## Key benefits
 *  **Reduced Migration Time:** Automate migration tasks and visualize progress, significantly reducing the time and effort compared to manual methods.
 *  **Minimized Downtime:** vJailbreak's efficient migration process helps minimize downtime for your critical workloads.
-*  **Cost-Effective Solution:** As an open-source tool, vJailbreak eliminates licensing costs.
+*  **Cost-Effective Solution:** vJailbreak is free to use, so there are no licensing costs.
 *  **Broad Compatibility:** Migrate VMs to any OpenStack cloud that adheres to standard OpenStack APIs.
 *  **Non-Disruptive Migration:** Perform migrations without impacting the operation of your source VMware environment.
 *  **Visual Progress Tracking:** Monitor the status of your migrations in real time through the user interface.

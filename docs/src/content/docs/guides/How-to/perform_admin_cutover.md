@@ -10,21 +10,20 @@ It can be triggered in two ways:
 
 
 ## Admin Cutover from the UI
-1. Navigate to the migration you want to perform the admin cutover for. In the migration Options column,
-   select the cutover options and select Admin Initiated Cutover as shown in the image below.
+1. When you create the migration, go to **Migration Options** → **Cutover** in the migration form. Select the **Cutover option** checkbox, then choose **Admin initiated cutover** from the drop-down list, as shown in the image below. Cutover options are disabled when the data copy method is **Power off live VMs, then copy**, and the **Cutover** section is hidden when the storage copy method is **Storage Accelerated Copy**; in both cases, cutover happens automatically after the data copy.
 
    ![Admin Cutover](../../../../../public/images/admin_cutover_form.png)
 
-   Once the migration is done with copying data, the status of the migration will change to **Awaiting Admin Cutover** (`AwaitingAdminCutOver`).
-   You can then click on the **Admin Cutover** button to trigger the cutover process.
+   Once the migration is done copying data, its status changes to **Awaiting Admin Cutover** (`AwaitingAdminCutOver`).
+   You can then click the **Trigger Admin Cutover** icon (▶) in the migration's **Actions** column, or on the migration's details page, to start the cutover. To cut over several migrations at once, select them in the **Migrations** table and click **Trigger Cutover (n)**.
 
    ![Admin Cutover Button](../../../../../public/images/admin_cutover_button.png)
 
-2. A confirmation dialog will appear. Click on the **Confirm** button to proceed with the admin cutover.
+2. A confirmation dialog appears: **Trigger Admin Cutover** for a single migration, or **Confirm Admin Cutover** for several. Click **Trigger Cutover** to proceed with the admin cutover.
 
    ![Admin Cutover Confirmation](../../../../../public/images/admin_cutover_confirmation.png)
 
-3. After confirming, the migration will start the cutover process.
+3. After you confirm, the migration starts the cutover process.
 
    ![Admin Cutover In Progress](../../../../../public/images/admin_cutover_run.png)
 
@@ -32,13 +31,13 @@ It can be triggered in two ways:
 ## Admin Cutover using kubectl patch
 You can also trigger the admin cutover using the `kubectl patch` command.
 1. First, identify the name of the migration `Pod` you want to perform the admin
-   cutover for. You can do that by doing the following things:
-    * Get the name of the migration namespace. You can find it in the vJailbreak UI under the migration details.
+   cutover for:
+    * Get the name of the Migration object. It has the form `migration-<vm-name>-<moref-id>-<hash>`, where `<vm-name>-<moref-id>` is the VM name and its vCenter managed object ID (without the `vm-` prefix) in lowercase, with spaces and underscores replaced by hyphens and other special characters removed, and `<hash>` is a 5-character suffix. Search for it by that form of the VM name:
       ```bash
-      kubectl get migration -n migration-system | grep -i <migration-name>
-      migration-name                AwaitingAdminCutOver   vjb    1h
+      kubectl get migration -n migration-system | grep -i <vm-name>
+      migration-name   AwaitingAdminCutOver   vjb   migration-plan-name   1h
       ```
-    * Get the podRef of the migration object
+    * Get the podRef of the Migration object.
       ```bash
       kubectl get migration <migration-name> -n migration-system -o jsonpath='{.spec.podRef}'
       <pod-name>

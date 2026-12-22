@@ -10,7 +10,9 @@ The following outlines the steps to use the vJailbreak RollingConversion feature
 Before starting the RollingConversion process, ensure the following checks are completed:
 
 1. Ensure vCenter setup is available.
-   * vCenter credentials must possess sufficient privileges to isolate ESXi hosts, place them into maintenance mode, and subsequently remove them from the inventory. These privileges are supplementary to existing permissions: `Host.Config.Maintenance` (enter maintenance mode) and `Host.Inventory.RemoveHostFromCluster` (remove the host from vCenter).
+   * vCenter credentials must possess sufficient privileges to place ESXi hosts into maintenance mode and subsequently remove them from the inventory. These privileges are supplementary to the [migration privileges](../../../introduction/prerequisites/#what-access-do-i-need-for-my-vcenter-user-to-be-able-to-perform-this-migration):
+     * `Host.Config.Maintenance` (**Host > Configuration > Maintenance**), to put a host into maintenance mode.
+     * `Host.Inventory.RemoveHostFromCluster` (**Host > Inventory > Remove host from cluster**), to remove a converted host from vCenter. Assign the role on the cluster with **Propagate to children** enabled.
 2. Ensure PCD (Platform9 Private Cloud Director) setup is available and properly configured.
    * Ensure the ClusterBlueprint is configured.
      * Within the Rolling Conversion form in the vJailbreak UI, it is necessary to specify the desired network configuration to be implemented on the host subsequent to its conversion and onboarding to Private Cloud Director (PCD).

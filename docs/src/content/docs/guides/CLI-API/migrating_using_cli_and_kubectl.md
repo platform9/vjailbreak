@@ -121,8 +121,10 @@ Then the name of the `OpenstackCreds` would be `openstack-a`.
 
 Get the details of the VM using the `VMwareMachine` resource and verify that the details are correct:
 ```
-kubectl get vmwaremachine -n <namespace> <vm-name> -o yaml
+kubectl get vmwaremachine -n <namespace> <vmwaremachine-name> -o yaml
 ```
+
+Find it with `kubectl get vmwaremachine -n migration-system | grep -i <vm-name>`; VMwareMachine names have the form `<vm-name>-<moref-id>-<hash>`: the VM name and its vCenter managed object ID (without the `vm-` prefix), made Kubernetes-safe, plus a 5-character hash.
 
 From the YAML, note down the following:
 * VM's name using `spec.vms.name`
@@ -134,12 +136,12 @@ From the YAML, note down the following:
 For example, if the following is the output of the above command: 
 
 ```
-$ kubectl get vmwaremachines -n migration-system vm-1 -o yaml
+$ kubectl get vmwaremachines -n migration-system vm-1-1234-a1b2c -o yaml
 
 apiVersion: vjailbreak.k8s.pf9.io/v1alpha1
 kind: VMwareMachine
 metadata:
-  name: vm-1
+  name: vm-1-1234-a1b2c
   namespace: migration-system
   creationTimestamp: "2025-05-27T09:27:34Z"
   generation: 1
@@ -154,14 +156,19 @@ spec:
     cpu: 1
     memory: 4096
     name: vm-1
+    vmid: vm-1234
     osFamily: linuxGuest
     vmState: running
     datastores:
       - datastore-1
       - datastore-2
     disks:
-      - Hard disk 1
-      - Hard disk 2
+      - name: Hard disk 1
+        capacityGB: 40
+        datastore: datastore-1
+      - name: Hard disk 2
+        capacityGB: 40
+        datastore: datastore-2
     networks:
       - network-1
       - network-2
@@ -202,9 +209,12 @@ spec:
 status:
   openstack:
     networks:
-    - vlan1
-    - vlan2
-    - vlan3
+    - name: vlan1
+      tags: []
+    - name: vlan2
+      tags: []
+    - name: vlan3
+      tags: []
     volumeTypes:
     - lvm
     - lvm-class-2
@@ -318,13 +328,13 @@ Identify the flavor that matches what you want (by name and/or by inspecting its
 Once you've identified the flavor ID you want (`d2a1e2d0-1111-4a3e-9c3e-abc123456789` in this example), patch the `VMwareMachine` resource for the VM being migrated:
 
 ```
-kubectl patch vmwaremachine -n migration-system <vm-name> --type merge -p '{"spec":{"targetFlavorId":"d2a1e2d0-1111-4a3e-9c3e-abc123456789"}}'
+kubectl patch vmwaremachine -n migration-system <vmwaremachine-name> --type merge -p '{"spec":{"targetFlavorId":"d2a1e2d0-1111-4a3e-9c3e-abc123456789"}}'
 ```
 
 You can confirm it was set correctly with:
 
 ```
-kubectl get vmwaremachine -n migration-system <vm-name> -o jsonpath='{.spec.targetFlavorId}'
+kubectl get vmwaremachine -n migration-system <vmwaremachine-name> -o jsonpath='{.spec.targetFlavorId}'
 ```
 
 :::note
@@ -355,7 +365,7 @@ metadata:
 spec:
   networkMapping: networkmapping
   storageMapping: storagemapping
-  osFamily: linux        # valid values: linux, windows (optional — auto-detected when VM is powered on)
+  osFamily: linuxGuest   # optional; valid values: linuxGuest, windowsGuest
   source:
     vmwareRef: vcenter-a
   destination:
@@ -396,7 +406,7 @@ spec:
     performHealthChecks: false
     healthCheckPort: "443"
   virtualMachines:
-    - - vm-1
+    - - vm-1-1234
 ```
 
 To know more about all the supported fields for advanced use cases, refer to the [MigrationPlan section of the CRD reference document](../../../reference/reference/#migrationplan).
@@ -440,7 +450,7 @@ spec:
       - "port-uuid-1"
 
   virtualMachines:
-    - - vm-1
+    - - vm-1-1234
 ```
 
 ##### How to apply this configuration?
@@ -463,11 +473,11 @@ Whenever a `MigrationPlan` is created, vJailbreak controller creates a `Migratio
 
 ##### Check the Migration custom resource
 
-Following the standard naming conventions used by vJailbreak, the `Migration` custom resource has a name like `migration-<vm-name>`. We can confirm if the `MigrationPlan` and VM name are correct or not. To check the specifications of a migration custom resource, run the following command:
+Following the standard naming conventions used by vJailbreak, the `Migration` custom resource has a name like `migration-<vm-name>-<moref-id>-<hash>`, where `<vm-name>-<moref-id>` is the VM name and its vCenter managed object ID (without the `vm-` prefix) in lowercase, with spaces and underscores replaced by hyphens and other special characters removed, and `<hash>` is a 5-character suffix. Find it with `kubectl get migration -n <namespace> | grep -i <vm-name>`. We can confirm if the `MigrationPlan` and VM name are correct or not. To check the specifications of a migration custom resource, run the following command:
 
 
 ```
-kubectl get migration -n <namespace> migration-<vm-name> -o yaml
+kubectl get migration -n <namespace> <migration-name> -o yaml
 ```
 
 * MigrationPlan will be available under: `metadata.labels.migrationplan` or `spec.migrationPlan`
@@ -483,7 +493,7 @@ Migration Job is a Kubernetes Job responsible for migrating one VM from VMware t
 ##### Check the Migration Job
 
 
-* Following the standard naming conventions followed by vJailbreak, the job has a name like `v2v-helper-<vm-name>`.
+* Following the standard naming conventions used by vJailbreak, the job name starts with `v2v-helper-<vm-name>` and ends with hash suffixes. Read the exact pod name from `spec.podRef` of the Migration.
 * We can check the status of the job under the `status` section.
 
 

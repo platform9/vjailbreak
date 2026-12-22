@@ -121,7 +121,7 @@ No changes are needed. The pod's `/dev` hostPath mount makes `/dev/kvm` visible 
 After enabling nested virtualization and restarting a migration, inspect the v2v-helper pod logs. You should **not** see the TCG fallback warning. Instead, look for QEMU initializing with KVM:
 
 ```bash
-kubectl -n migration-system logs <migration-name>-v2v-helper | grep -i kvm
+kubectl -n migration-system logs $(kubectl -n migration-system get migration <migration-name> -o jsonpath='{.spec.podRef}') | grep -i kvm
 ```
 
 A healthy KVM-accelerated run shows no `falling back to tcg` messages and noticeably faster conversion times.

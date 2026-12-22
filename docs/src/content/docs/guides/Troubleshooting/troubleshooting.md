@@ -51,13 +51,13 @@ kubectl logs -n migration-system deploy/migration-controller-manager
 Debug logs are always collected. You do not need to enable a debug mode: setting `DEBUG` in the migration's ConfigMap has no effect. Detailed logs for every migration are written to `/var/log/pf9` on the vJailbreak VM. See [Debug Logs](../debuglogs/) for where to find them and how to download a debug bundle from the UI.
 
 ### A migration is stuck in pending
-If the migration was set to Retry on Failure, then delete the v2v-helper pod for that VM and collect the logs of the pod that comes up.
+Delete the v2v-helper pod for that VM so that its Job creates a new one, then collect the logs of the new pod. The pod name is in the `spec.podRef` field of the Migration:
 
 ```bash
-kubectl delete pod -n migration-system v2v-helper-<vm-name>
+kubectl delete pod -n migration-system $(kubectl -n migration-system get migration <migration-name> -o jsonpath='{.spec.podRef}')
 ```
 If the v2v-helper pod doesn't come back up, and you can't delete the migration in the UI, then delete the associated `migrationplan`.
-- First, get the `migrationplan` object name UUID for the associated VMs:
+- First, get the name of the `migrationplan` object for the associated VMs:
 ```bash
 kubectl get migrationplans -n migration-system -o yaml
 ```

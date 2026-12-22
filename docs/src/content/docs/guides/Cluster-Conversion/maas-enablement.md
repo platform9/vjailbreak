@@ -17,7 +17,7 @@ Verify the following:
 * IPMI is enabled on each ESXi host
 * IPMI credentials (username/password) are available
 * IPMI interface is network accessible from both the MAAS server and the vJailbreak VM
-* IPMI power type is supported by MAAS (e.g., `ipmi`, `LAN_2_0`)
+* IPMI power type is supported by MAAS (`power_type=ipmi`)
 
 ## Adding ESXi to MAAS
 
@@ -36,5 +36,5 @@ power_parameters_power_pass=<IPMI_PASSWORD>
 ```
 
 :::note
-Set `power_type` to `ipmi` and include the IPMI credentials, as shown above.
+Set `power_type` to `ipmi` and include the IPMI credentials, as shown above. When `AUTO_PXE_BOOT_ON_CONVERSION` is enabled (see [vJailbreak Settings](../../how-to/vjailbreak_settings/)), vJailbreak sets each host to PXE boot through its BMC itself, using IPMI 2.0 (`lanplus`) on UDP port 623 by default, and fails for a host whose power type is not `ipmi`. It does not read `power_parameters_power_driver`.
 :::
