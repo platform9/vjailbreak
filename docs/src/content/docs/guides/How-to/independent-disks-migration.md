@@ -31,7 +31,7 @@ There isn't a single "independent disks don't work" rule — it depends on which
 | **Standard Copy** | Power off live VMs, then copy (Cold) | ❌ Fails | VDDK cannot open the disk at all — see below |
 | **vJailbreak Accelerated Copy** *(default)* | Copy live VMs, then power off (Hot) | ❌ Fails | Needs CBT — see below |
 | **vJailbreak Accelerated Copy** *(default)* | Power off live VMs, then copy (Cold) | ✅ Works | No CBT, no VDDK — reads the disk's file directly |
-| **Storage Accelerated Copy** | Either | ✅ Works | No CBT, no VDDK, array-level copy; always runs cold internally |
+| **Storage Accelerated Copy** | Not selectable (cold only) | ✅ Works | No CBT, no VDDK, array-level copy; the VM is always powered off for the copy |
 
 ### Standard Copy: a VDDK bug, not just CBT
 
@@ -91,7 +91,7 @@ Change the independent disk back to normal (dependent) mode on the source VM fir
 1. Power off the source VM.
 2. **Edit Settings** → select the disk → **Disk Mode** → change to **Dependent**.
 3. Power the VM back on.
-4. Proceed with Hot migration, using **vJailbreak Accelerated Copy** or **Storage Accelerated Copy** (not Standard Copy — see the VDDK bug above, which is independent of Hot/Cold).
+4. Proceed with Hot migration, using **vJailbreak Accelerated Copy** or **Standard Copy**. Storage Accelerated Copy is cold only. Once no disk is independent, the VDDK bug above no longer applies.
 
 :::caution
 Changing a disk's mode away from independent restores normal snapshot behavior for it on the **source** VM going forward — a snapshot revert will now roll this disk back along with the others. Only do this if that trade-off is acceptable for the disk in question (for example, don't do this for a disk that's independent specifically so a database's transaction log survives OS-disk reverts).

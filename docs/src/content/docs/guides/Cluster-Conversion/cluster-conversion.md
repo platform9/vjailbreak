@@ -24,7 +24,7 @@ Before starting the RollingConversion process, ensure the following checks are c
    * It is presumed that the ESXi hosts are pre-configured as "Machines" in the "Allocated or Deployed" state within MAAS.
 
    :::caution
-   All ESXi hosts added to MAAS must have IPMI details configured. vJailbreak uses IPMI to control the power state and boot order of the ESXi hosts during the conversion process. Verify the accuracy of the IPMI configuration for all the MAAS machines before starting the rolling conversion.
+   All ESXi hosts added to MAAS must have IPMI details configured. MAAS uses them to power a host on when it deploys it. vJailbreak uses them only to switch a host to PXE boot, and only when `AUTO_PXE_BOOT_ON_CONVERSION` is `true` (it is `false` by default; see [vJailbreak Settings](../../how-to/vjailbreak_settings/)). Verify the accuracy of the IPMI configuration for all the MAAS machines before starting the rolling conversion.
    :::
 4. Back up current configurations and data related to vCenter.
 5. Ensure vMotion is configured correctly on vCenter.
@@ -80,7 +80,7 @@ After you submit the rolling conversion form, vJailbreak will take the following
    3. Once the ESXi is empty, vJailbreak starts the process of converting it to a PCD host  
       1. Fetch list of all available **“Machines”** in MAAS  
       2. Find the correct **“Machine”** for the current ESXi, by checking the **hardwareUUID** received both from vCenter API and MAAS API. If no machine matches by hardware UUID, vJailbreak falls back to matching the MAC addresses of the ESXi host's physical NICs against the machines' MAC addresses  
-      3. Once Machine is found, we fetch its **IPMI configuration** from MAAS, and use it to set this machine to **PXE (net) boot**  
+      3. Once Machine is found, if `AUTO_PXE_BOOT_ON_CONVERSION` is `true`, we fetch its **IPMI configuration** from MAAS and use it to set this machine to **PXE (net) boot**. With the default (`false`), this step is skipped and the host must network-boot on its own  
       4. **Release** the machine in MAAS  
       5. **Deploy** the machine via MAAS, using the special cloud-init created in earlier steps  
    4. Now vJailbreak waits for MAAS to boot that machine to an **Ubuntu image** and run the **cloud-init** that we provided.  

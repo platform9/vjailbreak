@@ -283,7 +283,7 @@ CBT is not enabled on disk <id>
 |---|---|---|
 | Standard Copy | Not supported | Not supported (VDDK bug) |
 | vJailbreak Accelerated Copy | Not supported (needs CBT) | Supported |
-| Storage Accelerated Copy | N/A — always runs cold internally | Supported |
+| Storage Accelerated Copy | N/A — cold only | Supported |
 
 ## vJailbreak Accelerated Copy
 
