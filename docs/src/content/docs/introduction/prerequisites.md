@@ -140,7 +140,7 @@ Please refer to the following table for the required ports:
 | Port | Protocol | Source | Destination | Purpose |
 | --- | --- | --- | --- | --- |
 | 443 | TCP | vJailbreak VM and agent nodes | VMware vCenter API endpoint | VMware provider inventory<br><br>Disk transfer authentication |
-| 443 | TCP | vJailbreak VM and agent nodes | VMware ESXi hosts | Standard Copy only: disk transfer authentication |
+| 443 | TCP | vJailbreak VM and agent nodes | VMware ESXi hosts | Standard Copy: disk transfer authentication<br><br>vJailbreak Accelerated Copy: OVA upload when you use **Deploy a new vJailbreak Proxy VM** |
 | 902 | TCP | vJailbreak VM and agent nodes | VMware ESXi hosts | Standard Copy only: disk transfer data copy via NFC protocol (see NFC limitations above) |
 | 22 | TCP | vJailbreak VM and agent nodes | Proxy VM | vJailbreak Accelerated Copy only: SSH control of the Proxy VM |
 | 10809–11808 (default) | TCP | vJailbreak VM and agent nodes | Proxy VM | vJailbreak Accelerated Copy only: `qemu-nbd` disk transfer (one port per disk copied in parallel). As of v0.6.0, the range is configurable; see [vJailbreak Settings](../../guides/how-to/vjailbreak_settings/) |
@@ -163,7 +163,7 @@ During normal migration operations, vJailbreak requires connectivity to vCenter,
 
 The vJailbreak VM and any agent nodes must be able to reach:
 
-- **vCenter and ESXi hosts** — for VM inventory (port 443), and with Standard Copy, disk transfer authentication and NFC data copy (ports 443 and 902)
+- **vCenter and ESXi hosts** — for VM inventory (port 443); with Standard Copy, disk transfer authentication and NFC data copy (ports 443 and 902); and port 443 to the ESXi host when you deploy a new Proxy VM from vJailbreak
 - **Proxy VM** (vJailbreak Accelerated Copy only) — SSH (port 22) and `qemu-nbd` (ports 10809–11808 by default)
 - **ESXi hosts over SSH and the storage array management endpoint** (Storage Accelerated Copy only) — see the ports table above
 - **OpenStack API endpoints** — for creating volumes, networks, and VM resources at the destination
