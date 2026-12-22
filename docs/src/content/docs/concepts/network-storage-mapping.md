@@ -3,7 +3,7 @@ title: Network & Storage Mapping
 description: Overview of Network and Storage Mapping
 ---
 
-A large-scale VMware migration may require a large number of VMs to be migrated. In such cases, it is recommended to use network and storage mapping to optimize the migration process and keep both the environments running at the same time while migration is progressing. Network and storage mapping are part of the migration wizard and are required for the migration to proceed.
+A large-scale VMware migration may require a large number of VMs to be migrated. In such cases, it is recommended to use network and storage mapping to optimize the migration process and keep both the environments running at the same time while migration is progressing. Network and storage mapping are part of the **Data Copy, Networks And Storage** section of the migration form and are required for the migration to proceed.
 
 ## Network Mapping
 

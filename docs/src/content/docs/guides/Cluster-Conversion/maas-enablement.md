@@ -10,7 +10,7 @@ assumed to be 'empty' and available for deployment. The machines are managed by 
 ## Prerequisites
 
 :::caution
-Before adding ESXi hosts to MAAS, ensure that IPMI (Intelligent Platform Management Interface) is configured and accessible for each ESXi host. MAAS uses each machine's power settings to power it on when it deploys the host. vJailbreak also uses IPMI to switch the host to PXE boot, but only when `AUTO_PXE_BOOT_ON_CONVERSION` is set to `true` in [vJailbreak Settings](../../how-to/vjailbreak_settings/) (it is `false` by default). With the default, make sure each host network-boots (PXE) when MAAS deploys it.
+Before adding ESXi hosts to MAAS, ensure that IPMI (Intelligent Platform Management Interface) is configured and accessible for each ESXi host. MAAS uses each machine's power settings to power it on when it deploys the host. vJailbreak also uses IPMI to set the host to PXE boot and power-cycle it (or power it on if it is off), but only when `AUTO_PXE_BOOT_ON_CONVERSION` is set to `true` in [vJailbreak Settings](../../how-to/vjailbreak_settings/) (it is `false` by default). With the default, make sure each host network-boots (PXE) when MAAS deploys it.
 :::
 
 Verify the following:
@@ -36,5 +36,5 @@ power_parameters_power_pass=<IPMI_PASSWORD>
 ```
 
 :::note
-Set `power_type` to `ipmi` and include the IPMI credentials, as shown above. When `AUTO_PXE_BOOT_ON_CONVERSION` is enabled (see [vJailbreak Settings](../../how-to/vjailbreak_settings/)), vJailbreak sets each host to PXE boot through its BMC itself, using IPMI 2.0 (`lanplus`) on UDP port 623 by default, and fails for a host whose power type is not `ipmi`. It does not read `power_parameters_power_driver`.
+Set `power_type` to `ipmi` and include the IPMI credentials, as shown above. When `AUTO_PXE_BOOT_ON_CONVERSION` is enabled (see [vJailbreak Settings](../../how-to/vjailbreak_settings/)), vJailbreak sets each host to PXE boot and power-cycles it (or powers it on) through its BMC itself, using IPMI 2.0 (`lanplus`) on UDP port 623 by default, and fails for a host whose power type is not `ipmi`. It does not read `power_parameters_power_driver`.
 :::
